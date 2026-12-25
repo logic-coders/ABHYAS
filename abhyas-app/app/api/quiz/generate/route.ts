@@ -5,24 +5,24 @@ import { BILINGUAL_STREAK_QUESTIONS } from '@/lib/services/streak-pool';
 import { generateStreakQuestions, normalizeForFingerprint } from '@/lib/services/gemini';
 import { v4 as uuidv4 } from 'uuid';
 import { getCurrentUser } from '@/lib/utils/auth';
+import { requireExamApiAccess } from '@/lib/utils/exam-guard';
 
 const QUESTIONS_PER_QUIZ = 20;
 const DURATION_PER_QUESTION = 30; // seconds
 
 export async function POST(request: NextRequest) {
   try {
-    const user = await getCurrentUser(request);
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized. Please log in.' }, { status: 401 });
-    }
+    const guard = await requireExamApiAccess(request, 'TRE');
+    if (guard.response) return guard.response;
+    const user = guard.user;
 
     const { subject } = await request.json();
     if (!subject) {
       return NextResponse.json({ error: 'Subject is required' }, { status: 400 });
     }
 
-    // 1. Gather all test series for this subject from MongoDB
-    const allSeries = await getAllTestSeries();
+    // 1. Gather all TRE test series for this subject from MongoDB
+    const allSeries = await getAllTestSeries('TRE');
     const subjectSeries = allSeries.filter((s) => s.subject === subject);
 
     // Collect practice test fingerprints to exclude from quiz pool
@@ -184,6 +184,7 @@ export async function POST(request: NextRequest) {
       isRandom: true,
       isQuiz: true,
       format: 'quiz',
+      examCode: 'TRE',
       durationPerQuestion: DURATION_PER_QUESTION,
       bilingualQuestions: finalBilingualQuestions,
       cachedQuestions: cachedQuestionsMap as any,

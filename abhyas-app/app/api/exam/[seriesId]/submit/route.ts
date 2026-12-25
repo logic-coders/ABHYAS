@@ -4,7 +4,9 @@ import { downloadPDF } from '@/lib/services/s3';
 import { extractText, parseQuestions, parseAnswers, Language } from '@/lib/parsers/pdf-parser';
 import { ExamAnswer, ExamResult, ResultItem, Question } from '@/lib/types';
 import { addResult } from '@/lib/db/result-store';
-import { getCurrentUser } from '@/lib/utils/auth';
+import { getFreshAuthenticatedUser } from '@/lib/utils/exam-guard';
+import { recordExamStreakCompletion } from '@/lib/db/streak-store';
+import { getTodayDateIST } from '@/lib/utils/date-utils';
 import { v4 as uuidv4 } from 'uuid';
 import { NextRequest } from 'next/server';
 
@@ -20,6 +22,11 @@ export async function POST(
   { params }: { params: Promise<{ seriesId: string }> }
 ) {
   try {
+    const authUser = await getFreshAuthenticatedUser(request);
+    if (!authUser) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const { seriesId } = await params;
     const series = await getTestSeriesById(seriesId);
 
@@ -27,6 +34,14 @@ export async function POST(
       return NextResponse.json(
         { error: 'Test series not found' },
         { status: 404 }
+      );
+    }
+
+    const seriesExam = series.examCode || 'TRE';
+    if (authUser.role !== 'admin' && authUser.selectedExam !== seriesExam) {
+      return NextResponse.json(
+        { error: `Access denied. This test belongs to ${seriesExam}, not ${authUser.selectedExam || 'unselected exam'}.` },
+        { status: 403 }
       );
     }
 
@@ -250,8 +265,8 @@ export async function POST(
       breakdown,
     };
 
-    // Save result to store and update streak if applicable
-    const user = await getCurrentUser(request);
+    // Save result to store and update exam-scoped streak if applicable
+    const user = authUser;
     if (user) {
       await addResult({
         id: uuidv4(),
@@ -266,6 +281,7 @@ export async function POST(
         totalQuestions,
         percentage,
         format,
+        examCode: seriesExam,
         date: new Date().toISOString(),
         breakdown,
       });
@@ -276,38 +292,21 @@ export async function POST(
         await trimAdminResultsToLatestN(user.id, 5);
       }
 
-      // If this was a daily streak quiz, update user's streak
+      // If this was a daily streak quiz, update ONLY this exam's isolated Streak record
       if (series.isDailyStreak) {
-        const { getUserById, updateUser } = await import('@/lib/db/user-store');
-        const { getTodayDateIST, getYesterdayDateIST } = require('@/lib/utils/date-utils');
         const todayStr = getTodayDateIST();
-        const yesterdayStr = getYesterdayDateIST();
+        await recordExamStreakCompletion(user.id, seriesExam, series.streakDate || todayStr);
 
-        const fullUser = await getUserById(user.id);
-        if (fullUser) {
-          let newCurrentStreak = fullUser.currentStreak || 0;
-          let newLongestStreak = fullUser.longestStreak || 0;
-          const history = fullUser.streakHistory || [];
-
-          if (fullUser.lastStreakDate === todayStr) {
-            // Already completed today, keep streak
-          } else if (fullUser.lastStreakDate === yesterdayStr) {
-            newCurrentStreak += 1;
-          } else {
-            newCurrentStreak = 1;
-          }
-
-          if (newCurrentStreak > newLongestStreak) {
-            newLongestStreak = newCurrentStreak;
-          }
-
-          const newHistory = history.includes(todayStr) ? history : [...history, todayStr];
-
+        // Mirror legacy User streak fields for TRE backwards-compatibility only
+        if (seriesExam === 'TRE') {
+          const { updateUser } = await import('@/lib/db/user-store');
+          const { getExamStreak } = await import('@/lib/db/streak-store');
+          const s = await getExamStreak(user.id, 'TRE');
           await updateUser(user.id, {
-            currentStreak: newCurrentStreak,
-            longestStreak: newLongestStreak,
-            lastStreakDate: todayStr,
-            streakHistory: newHistory,
+            currentStreak: s.currentStreak,
+            longestStreak: s.longestStreak,
+            lastStreakDate: s.lastCompletedDate || todayStr,
+            streakHistory: s.completedDates,
           });
         }
       }

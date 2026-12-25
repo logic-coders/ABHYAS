@@ -22,10 +22,12 @@ const ResultSchema = new mongoose.Schema({
   totalQuestions: { type: Number },
   percentage: { type: Number },
   format: { type: String, default: 'test' },
+  examCode: { type: String, enum: ['TRE', 'GATE', 'SEBI', 'RBI'], default: 'TRE', index: true },
   date: { type: String, required: true },
   breakdown: [ResultItemSchema],
 });
 
 ResultSchema.index({ userId: 1, date: -1 });
+ResultSchema.index({ userId: 1, examCode: 1, date: -1 });
 
 export const Result = mongoose.models.Result || mongoose.model('Result', ResultSchema);

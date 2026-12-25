@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/lib/context/auth-context';
+import { EXAM_CODES, EXAM_META, ExamCode } from '@/lib/types';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -11,6 +12,7 @@ export default function RegisterPage() {
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [selectedExam, setSelectedExam] = useState<ExamCode | ''>('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
@@ -20,6 +22,11 @@ export default function RegisterPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+
+    if (!selectedExam) {
+      setError('Please select your target examination.');
+      return;
+    }
 
     // Client-side validation
     if (password !== confirmPassword) {
@@ -34,14 +41,15 @@ export default function RegisterPage() {
 
     setIsLoading(true);
 
-    const result = await register(name, email, password);
+    const result = await register(name, email, password, selectedExam);
 
     if (result.success) {
       setShowSuccess(true);
+      const isAutoAdmin = result.user?.role === 'admin' && result.dashboardPath;
       setTimeout(() => {
-        router.push('/login');
+        router.push(isAutoAdmin ? (result.dashboardPath as string) : '/login');
         router.refresh();
-      }, 2000);
+      }, 1500);
     } else {
       setError(result.error || 'Registration failed');
       setIsLoading(false);
@@ -114,6 +122,27 @@ export default function RegisterPage() {
               required
               autoComplete="email"
             />
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="reg-exam" className="form-label">Select Your Target Examination *</label>
+            <select
+              id="reg-exam"
+              className="form-input form-select"
+              value={selectedExam}
+              onChange={(e) => setSelectedExam(e.target.value as ExamCode | '')}
+              required
+            >
+              <option value="" disabled>-- Choose your target examination --</option>
+              {EXAM_CODES.map((code) => (
+                <option key={code} value={code}>
+                  {code} — {EXAM_META[code].fullName}
+                </option>
+              ))}
+            </select>
+            <span className="exam-select-hint">
+              Your dashboard, syllabus, quizzes, and progress will be tailored exclusively to this exam.
+            </span>
           </div>
 
           <div className="form-group">
@@ -239,6 +268,19 @@ export default function RegisterPage() {
 
         .auth-link:hover {
           color: var(--text-primary);
+        }
+
+        .form-select {
+          cursor: pointer;
+          appearance: auto;
+        }
+
+        .exam-select-hint {
+          font-size: 0.78rem;
+          color: var(--text-muted);
+          margin-top: 0.35rem;
+          display: block;
+          line-height: 1.4;
         }
       `}</style>
     </div>

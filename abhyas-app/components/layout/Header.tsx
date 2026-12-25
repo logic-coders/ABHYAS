@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/context/auth-context';
 import { useTheme } from '@/lib/context/theme-context';
+import { EXAM_META, getExamDashboardPath } from '@/lib/types';
 import { useState, useRef, useEffect } from 'react';
 
 export default function Header() {
@@ -12,11 +13,10 @@ export default function Header() {
   const router = useRouter();
   const { user, isLoading, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
-  
+
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  // Close dropdown on outside click
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
@@ -27,28 +27,130 @@ export default function Header() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Hide global header on exam/quiz taking pages for distraction-free mode
-  if (pathname?.startsWith('/exam') || (pathname?.startsWith('/quiz/') && pathname !== '/quiz')) {
+  // Hide global header on distraction-free exam/quiz taking screens
+  const isGateQuizAttempt =
+    pathname?.startsWith('/gate/quiz/') && pathname !== '/gate/quiz' && !pathname.endsWith('/result');
+  if (
+    pathname?.startsWith('/exam') ||
+    (pathname?.startsWith('/quiz/') && pathname !== '/quiz') ||
+    isGateQuizAttempt
+  ) {
     return null;
   }
+
+  const activeExam = user?.selectedExam || null;
+  const activeExamMeta = activeExam ? EXAM_META[activeExam] : null;
+  const logoHref = activeExam ? getExamDashboardPath(activeExam) : '/';
+
+  const renderExamNavLinks = () => {
+    if (!activeExam) {
+      return (
+        <li className="desktop-only">
+          <Link href="/select-exam" className={`nav-link ${pathname === '/select-exam' ? 'active' : ''}`}>
+            Select Exam
+          </Link>
+        </li>
+      );
+    }
+
+    if (activeExam === 'GATE') {
+      return (
+        <>
+          <li className="desktop-only">
+            <Link href="/gate/dashboard" className={`nav-link ${pathname === '/gate/dashboard' ? 'active' : ''}`}>
+              Dashboard
+            </Link>
+          </li>
+          <li className="desktop-only">
+            <Link href="/gate/practice" className={`nav-link ${pathname?.startsWith('/gate/practice') ? 'active' : ''}`}>
+              Practice
+            </Link>
+          </li>
+          <li className="desktop-only">
+            <Link href="/gate/quiz" className={`nav-link ${pathname?.startsWith('/gate/quiz') ? 'active' : ''}`}>
+              Quiz
+            </Link>
+          </li>
+        </>
+      );
+    }
+
+    if (activeExam === 'TRE') {
+      return (
+        <>
+          <li className="desktop-only">
+            <Link href="/tre/dashboard" className={`nav-link ${pathname === '/tre/dashboard' ? 'active' : ''}`}>
+              Dashboard
+            </Link>
+          </li>
+          <li className="desktop-only">
+            <Link href="/tests" className={`nav-link ${pathname === '/tests' ? 'active' : ''}`}>
+              Practice
+            </Link>
+          </li>
+          <li className="desktop-only">
+            <Link href="/prev-year" className={`nav-link ${pathname === '/prev-year' ? 'active' : ''}`}>
+              Prev Year
+            </Link>
+          </li>
+          <li className="desktop-only">
+            <Link href="/quiz" className={`nav-link ${pathname?.startsWith('/quiz') ? 'active' : ''}`}>
+              Quiz
+            </Link>
+          </li>
+        </>
+      );
+    }
+
+    // SEBI / RBI — strictly isolated dashboards
+    return (
+      <li className="desktop-only">
+        <Link
+          href={getExamDashboardPath(activeExam)}
+          className={`nav-link ${pathname === getExamDashboardPath(activeExam) ? 'active' : ''}`}
+        >
+          Dashboard
+        </Link>
+      </li>
+    );
+  };
 
   return (
     <header className="header">
       <div className="header-inner">
-        <Link href="/" className="logo" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit' }}>
+        <Link
+          href={logoHref}
+          className="logo"
+          style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit', gap: '10px' }}
+        >
           <Image
             src="/logo.png"
             alt="Abhyas Logo"
-            width={32}
-            height={32}
-            style={{ height: '32px', width: 'auto', marginRight: '8px' }}
+            width={34}
+            height={34}
+            style={{ height: '34px', width: 'auto', flexShrink: 0 }}
           />
-          <span style={{ fontWeight: 'bold', fontSize: '1.65rem', letterSpacing: '-0.02em' }}>ABHYAS</span>
+          <span style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.05 }}>
+            <span style={{ fontWeight: 800, fontSize: '1.45rem', letterSpacing: '-0.02em' }}>ABHYAS</span>
+            {user && activeExamMeta && (
+              <span
+                style={{
+                  fontSize: '0.66rem',
+                  fontWeight: 800,
+                  letterSpacing: '0.14em',
+                  color: activeExamMeta.accentColor,
+                  marginTop: '2px',
+                  textTransform: 'uppercase',
+                }}
+              >
+                {activeExamMeta.name}
+              </span>
+            )}
+          </span>
         </Link>
 
         <nav>
           <ul className="nav-links">
-            {/* Theme Toggle Button */}
             <li>
               <button
                 type="button"
@@ -83,21 +185,7 @@ export default function Header() {
               </li>
             ) : user ? (
               <>
-                <li className="desktop-only">
-                  <Link href="/tests" className={`nav-link ${pathname === '/tests' ? 'active' : ''}`}>
-                    Practice
-                  </Link>
-                </li>
-                <li className="desktop-only">
-                  <Link href="/prev-year" className={`nav-link ${pathname === '/prev-year' ? 'active' : ''}`}>
-                    Prev Year
-                  </Link>
-                </li>
-                <li className="desktop-only">
-                  <Link href="/quiz" className={`nav-link ${pathname?.startsWith('/quiz') ? 'active' : ''}`}>
-                    Quiz
-                  </Link>
-                </li>
+                {renderExamNavLinks()}
                 {user.role === 'admin' && (
                   <li className="desktop-only">
                     <Link href="/admin" className={`nav-link ${pathname?.startsWith('/admin') ? 'active' : ''}`}>
@@ -117,7 +205,7 @@ export default function Header() {
                         {user.name.charAt(0).toUpperCase()}
                       </span>
                     </button>
-                    
+
                     {dropdownOpen && (
                       <div className="dropdown-menu">
                         <div className="dropdown-header">
@@ -126,7 +214,10 @@ export default function Header() {
                           </span>
                           <div className="dropdown-user-info">
                             <span className="dropdown-username">{user.name}</span>
-                            <span className="dropdown-role">{user.role.toUpperCase()}</span>
+                            <span className="dropdown-role">
+                              {user.role.toUpperCase()}
+                              {activeExam ? ` • ${activeExam}` : ''}
+                            </span>
                           </div>
                         </div>
                         <div className="dropdown-divider"></div>
@@ -139,19 +230,34 @@ export default function Header() {
                           }}
                         >
                           <svg className="dropdown-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-                          <span>Profile</span>
+                          <span>{user.role === 'admin' ? 'Profile & Exam Switch' : 'Profile'}</span>
                         </button>
-                        <button
-                          type="button"
-                          className="dropdown-item"
-                          onClick={() => {
-                            setDropdownOpen(false);
-                            router.push('/test-history');
-                          }}
-                        >
-                          <svg className="dropdown-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
-                          <span>Test History</span>
-                        </button>
+                        {activeExam === 'TRE' && (
+                          <button
+                            type="button"
+                            className="dropdown-item"
+                            onClick={() => {
+                              setDropdownOpen(false);
+                              router.push('/test-history');
+                            }}
+                          >
+                            <svg className="dropdown-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                            <span>TRE Test History</span>
+                          </button>
+                        )}
+                        {activeExam === 'GATE' && (
+                          <button
+                            type="button"
+                            className="dropdown-item"
+                            onClick={() => {
+                              setDropdownOpen(false);
+                              router.push('/gate/practice');
+                            }}
+                          >
+                            <svg className="dropdown-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+                            <span>Practice &amp; History</span>
+                          </button>
+                        )}
                         <div className="dropdown-divider"></div>
                         <button
                           type="button"
@@ -188,6 +294,32 @@ export default function Header() {
       </div>
 
       <style jsx>{`
+        .logo-group {
+          display: flex;
+          align-items: center;
+          gap: 0.75rem;
+        }
+
+        .active-exam-pill {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.35rem;
+          padding: 0.22rem 0.65rem;
+          border-radius: var(--radius-full);
+          font-size: 0.72rem;
+          font-weight: 800;
+          letter-spacing: 0.05em;
+          color: var(--pill-accent);
+          background: color-mix(in srgb, var(--pill-accent) 14%, transparent);
+          border: 1px solid color-mix(in srgb, var(--pill-accent) 35%, transparent);
+          text-decoration: none;
+          transition: transform 0.15s ease;
+        }
+
+        .active-exam-pill:hover {
+          transform: translateY(-1px);
+        }
+
         .user-menu {
           display: flex;
           align-items: center;
@@ -214,7 +346,7 @@ export default function Header() {
           border-radius: var(--radius-full);
           transition: transform 0.2s ease, box-shadow 0.2s ease;
         }
-        
+
         .user-badge:hover .user-avatar {
           transform: scale(1.05);
           box-shadow: 0 0 10px var(--accent-glow);
@@ -225,7 +357,7 @@ export default function Header() {
           top: 100%;
           right: 0;
           margin-top: 0.5rem;
-          width: 250px;
+          width: 256px;
           background: var(--dropdown-bg);
           border: 1px solid var(--border-medium);
           border-radius: var(--radius-md);
@@ -267,7 +399,7 @@ export default function Header() {
         }
 
         .dropdown-username {
-          font-size: 1.05rem;
+          font-size: 1.02rem;
           font-weight: 700;
           color: var(--text-primary);
           white-space: nowrap;
@@ -276,15 +408,15 @@ export default function Header() {
         }
 
         .dropdown-role {
-          font-size: 0.78rem;
-          font-weight: 600;
-          color: var(--accent);
+          font-size: 0.75rem;
+          font-weight: 700;
+          color: var(--accent-light);
           letter-spacing: 0.05em;
           white-space: nowrap;
           overflow: hidden;
           text-overflow: ellipsis;
         }
-        
+
         @keyframes slideInDown {
           from { opacity: 0; transform: translateY(-10px); }
           to { opacity: 1; transform: translateY(0); }
@@ -297,7 +429,7 @@ export default function Header() {
           align-items: center;
           gap: 0.85rem;
           padding: 0.65rem 1.25rem;
-          font-size: 0.98rem;
+          font-size: 0.94rem;
           font-weight: 500;
           color: var(--text-primary) !important;
           text-decoration: none !important;
@@ -321,32 +453,21 @@ export default function Header() {
           background: var(--dropdown-hover) !important;
           color: var(--text-primary) !important;
         }
-        
-        .dropdown-item:hover .dropdown-icon {
-          color: var(--text-primary) !important;
-        }
-        
+
         .dropdown-divider {
           height: 1px;
           background: var(--border-subtle);
           margin: 0.35rem 0;
         }
-        
+
         .logout-btn,
         .logout-btn:link,
         .logout-btn:visited {
           color: #ef4444 !important;
         }
+
         .logout-btn .dropdown-icon {
           color: #ef4444 !important;
-        }
-        .logout-btn:hover,
-        .logout-btn:hover:visited {
-          background: rgba(239, 68, 68, 0.12) !important;
-          color: #dc2626 !important;
-        }
-        .logout-btn:hover .dropdown-icon {
-          color: #dc2626 !important;
         }
 
         .btn-sm {
@@ -364,14 +485,9 @@ export default function Header() {
           .nav-links {
             gap: 0.6rem;
           }
-          .theme-toggle-btn {
-            width: 2.2rem;
-            height: 2.2rem;
-          }
-          .user-avatar {
-            width: 2.2rem;
-            height: 2.2rem;
-            font-size: 0.95rem;
+          .active-exam-pill {
+            padding: 0.18rem 0.5rem;
+            font-size: 0.66rem;
           }
         }
       `}</style>

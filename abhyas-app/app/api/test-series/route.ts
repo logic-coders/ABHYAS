@@ -1,25 +1,42 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getTestSeriesMetadata, addTestSeries } from '@/lib/db/metadata-store';
-import { TestSeries, Subject, SUBJECTS } from '@/lib/types';
+import { TestSeries, Subject, SUBJECTS, ExamCode, isValidExamCode } from '@/lib/types';
 import { v4 as uuidv4 } from 'uuid';
 import { getUser } from '@/lib/utils/auth';
+import { getFreshAuthenticatedUser } from '@/lib/utils/exam-guard';
 
 /**
  * GET /api/test-series
- * Returns all test series metadata.
- * Supports ?streakOnly=true to return only daily streak quizzes.
+ * Returns test series strictly scoped to the candidate's active exam (TRE).
+ * Admin users may pass ?examCode=TRE|GATE|SEBI|RBI to inspect a specific exam.
  */
 export async function GET(request: NextRequest) {
   try {
+    const authUser = await getFreshAuthenticatedUser(request);
+    if (!authUser) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const { searchParams } = new URL(request.url);
     const streakOnly = searchParams.get('streakOnly') === 'true';
+    const requestedExam = searchParams.get('examCode')?.toUpperCase();
 
-    let series = await getTestSeriesMetadata();
-    
-    if (streakOnly) {
-      series = series.filter(s => s.isDailyStreak);
+    let examCode: ExamCode = 'TRE';
+    if (authUser.role === 'admin' && isValidExamCode(requestedExam)) {
+      examCode = requestedExam;
+    } else if (authUser.selectedExam !== 'TRE') {
+      return NextResponse.json(
+        { error: `Access denied. Legacy test series belong to TRE, not ${authUser.selectedExam || 'unselected exam'}.` },
+        { status: 403 }
+      );
     }
-    
+
+    let series = await getTestSeriesMetadata(examCode);
+
+    if (streakOnly) {
+      series = series.filter((s) => s.isDailyStreak);
+    }
+
     return NextResponse.json(series);
   } catch (error: any) {
     console.error('Failed to fetch test series:', error);
@@ -83,6 +100,7 @@ export async function POST(request: Request) {
       testType,
       durationMinutes,
       isRandom: false,
+      examCode: 'TRE',
     };
 
     await addTestSeries(entry);

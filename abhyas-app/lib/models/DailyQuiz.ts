@@ -1,0 +1,42 @@
+import mongoose from 'mongoose';
+
+const DailyQuizSchema = new mongoose.Schema({
+  id: { type: String, required: true, unique: true },
+  examCode: { type: String, enum: ['TRE', 'GATE', 'SEBI', 'RBI'], required: true, index: true },
+  quizDate: { type: String, required: true }, // YYYY-MM-DD (IST)
+  title: { type: String, required: true },
+  description: { type: String, default: '' },
+  totalQuestions: { type: Number, required: true },
+  durationMinutes: { type: Number, required: true },
+  status: {
+    type: String,
+    enum: ['GENERATING', 'PUBLISHED', 'FAILED'],
+    required: true,
+    default: 'GENERATING',
+    index: true,
+  },
+  failureReason: { type: String, default: null },
+  progressValidated: { type: Number, default: 0 },
+  progressTarget: { type: Number, default: 80 },
+  lockOwner: { type: String, default: null },
+  lockedAt: { type: String, default: null },
+  generatedAt: { type: String, default: null },
+  publishedAt: { type: String, default: null },
+  generationStats: {
+    bySubject: { type: Map, of: Number },
+    byDifficulty: { type: Map, of: Number },
+    byType: { type: Map, of: Number },
+    duplicatesRejected: { type: Number, default: 0 },
+    invalidRejected: { type: Number, default: 0 },
+    replacementsGenerated: { type: Number, default: 0 },
+    embeddingDedupActive: { type: Boolean, default: false },
+    provider: { type: String },
+  },
+  createdAt: { type: String, required: true },
+});
+
+DailyQuizSchema.index({ examCode: 1, quizDate: 1 }, { unique: true });
+
+export const DailyQuiz =
+  mongoose.models.DailyQuiz ||
+  mongoose.model('DailyQuiz', DailyQuizSchema);

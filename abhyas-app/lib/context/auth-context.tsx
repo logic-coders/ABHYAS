@@ -1,13 +1,40 @@
 'use client';
 
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
-import { SafeUser } from '@/lib/types';
+import { SafeUser, ExamCode } from '@/lib/types';
 
 interface AuthContextType {
   user: SafeUser | null;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
-  register: (name: string, email: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  login: (
+    email: string,
+    password: string
+  ) => Promise<{
+    success: boolean;
+    error?: string;
+    user?: SafeUser;
+    requiresExamSelection?: boolean;
+    dashboardPath?: string | null;
+  }>;
+  register: (
+    name: string,
+    email: string,
+    password: string,
+    selectedExam: ExamCode
+  ) => Promise<{
+    success: boolean;
+    error?: string;
+    user?: SafeUser;
+    dashboardPath?: string;
+  }>;
+  selectExam: (
+    examCode: ExamCode
+  ) => Promise<{
+    success: boolean;
+    error?: string;
+    dashboardPath?: string;
+  }>;
+  refreshUser: () => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -17,23 +44,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<SafeUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Hydrate user on mount
-  useEffect(() => {
-    const fetchUser = async () => {
-      try {
-        const res = await fetch('/api/auth/me');
-        if (res.ok) {
-          const data = await res.json();
-          setUser(data.user);
-        }
-      } catch {
-        // Not authenticated — that's fine
-      } finally {
-        setIsLoading(false);
+  const refreshUser = useCallback(async () => {
+    try {
+      const res = await fetch('/api/auth/me', { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        setUser(data.user);
+      } else {
+        setUser(null);
       }
-    };
-    fetchUser();
+    } catch {
+      // Not authenticated
+    } finally {
+      setIsLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    refreshUser();
+  }, [refreshUser]);
 
   const login = useCallback(async (email: string, password: string) => {
     try {
@@ -50,30 +79,56 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       setUser(data.user);
-      return { success: true };
+      return {
+        success: true,
+        user: data.user,
+        requiresExamSelection: Boolean(data.requiresExamSelection),
+        dashboardPath: data.dashboardPath || null,
+      };
     } catch {
       return { success: false, error: 'Network error' };
     }
   }, []);
 
-  const register = useCallback(async (name: string, email: string, password: string) => {
+  const register = useCallback(
+    async (name: string, email: string, password: string, selectedExam: ExamCode) => {
+      try {
+        const res = await fetch('/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, email, password, selectedExam }),
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          return { success: false, error: data.error || 'Registration failed' };
+        }
+
+        if (data.user?.role === 'admin') {
+          setUser(data.user);
+        }
+        return { success: true, user: data.user, dashboardPath: data.dashboardPath };
+      } catch {
+        return { success: false, error: 'Network error' };
+      }
+    },
+    []
+  );
+
+  const selectExam = useCallback(async (examCode: ExamCode) => {
     try {
-      const res = await fetch('/api/auth/register', {
+      const res = await fetch('/api/auth/select-exam', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, password }),
+        body: JSON.stringify({ examCode }),
       });
-
       const data = await res.json();
-
       if (!res.ok) {
-        return { success: false, error: data.error || 'Registration failed' };
+        return { success: false, error: data.error || 'Could not save examination selection' };
       }
-
-      if (data.user?.role === 'admin') {
-        setUser(data.user);
-      }
-      return { success: true };
+      setUser(data.user);
+      return { success: true, dashboardPath: data.dashboardPath };
     } catch {
       return { success: false, error: 'Network error' };
     }
@@ -89,7 +144,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, isLoading, login, register, selectExam, refreshUser, logout }}>
       {children}
     </AuthContext.Provider>
   );

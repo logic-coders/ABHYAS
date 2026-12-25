@@ -1,4 +1,4 @@
-import { TestSeries as TestSeriesType, ExamFormat, BilingualQuestion } from '@/lib/types';
+import { TestSeries as TestSeriesType, ExamFormat, BilingualQuestion, ExamCode } from '@/lib/types';
 import connectToDatabase from '@/lib/db/mongoose';
 import { TestSeries } from '@/lib/models/TestSeries';
 import { UsedQuestion } from '@/lib/models/UsedQuestion';
@@ -24,6 +24,7 @@ function toPlainTestSeries(doc: any): TestSeriesType {
     streakDate: doc.streakDate,
     testType: doc.testType || (doc.isRandom ? 'practice' : 'prev-year'),
     durationMinutes: doc.durationMinutes,
+    examCode: (doc.examCode as ExamCode) || 'TRE',
     bilingualQuestions: doc.bilingualQuestions || [],
     answers: doc.answers instanceof Map ? Object.fromEntries(doc.answers) : doc.answers || {},
     cachedQuestions: doc.cachedQuestions instanceof Map 
@@ -32,15 +33,25 @@ function toPlainTestSeries(doc: any): TestSeriesType {
   };
 }
 
-export async function getAllTestSeries(): Promise<TestSeriesType[]> {
+export async function getAllTestSeries(examCode?: ExamCode): Promise<TestSeriesType[]> {
   await connectToDatabase();
-  const series = await TestSeries.find({}).lean();
+  const filter = examCode
+    ? examCode === 'TRE'
+      ? { $or: [{ examCode: 'TRE' }, { examCode: { $exists: false } }] }
+      : { examCode }
+    : {};
+  const series = await TestSeries.find(filter).lean();
   return series.map(toPlainTestSeries);
 }
 
-export async function getTestSeriesMetadata(): Promise<TestSeriesType[]> {
+export async function getTestSeriesMetadata(examCode?: ExamCode): Promise<TestSeriesType[]> {
   await connectToDatabase();
-  const series = await TestSeries.find({}, {
+  const filter = examCode
+    ? examCode === 'TRE'
+      ? { $or: [{ examCode: 'TRE' }, { examCode: { $exists: false } }] }
+      : { examCode }
+    : {};
+  const series = await TestSeries.find(filter, {
     bilingualQuestions: 0,
     answers: 0,
     cachedQuestions: 0

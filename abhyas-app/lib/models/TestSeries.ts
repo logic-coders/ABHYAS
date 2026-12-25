@@ -46,6 +46,7 @@ const TestSeriesSchema = new mongoose.Schema({
   streakDate: { type: String },
   testType: { type: String, default: 'prev-year' },
   durationMinutes: { type: Number },
+  examCode: { type: String, enum: ['TRE', 'GATE', 'SEBI', 'RBI'], default: 'TRE', index: true },
   cachedQuestions: { 
     type: Map, 
     of: [{

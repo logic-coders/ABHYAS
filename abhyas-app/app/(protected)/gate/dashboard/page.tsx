@@ -1,0 +1,159 @@
+import { enforcePageExamAccess } from '@/lib/utils/exam-guard';
+import Link from 'next/link';
+import { getExamStreak } from '@/lib/db/streak-store';
+import connectToDatabase from '@/lib/db/mongoose';
+import { QuizAttempt } from '@/lib/models/QuizAttempt';
+import { QuizAnswer } from '@/lib/models/QuizAnswer';
+import { PracticeHistory } from '@/lib/models/PracticeHistory';
+import { Question } from '@/lib/models/Question';
+import { Bookmark } from '@/lib/models/Bookmark';
+
+export const dynamic = 'force-dynamic';
+
+export default async function GateDashboardPage() {
+  const user = await enforcePageExamAccess('GATE');
+  await connectToDatabase();
+
+  const [
+    streak,
+    attemptsCount,
+    quizAnswers,
+    practiceAnswers,
+    publishedQuestionsCount,
+    bookmarksCount,
+  ] = await Promise.all([
+    getExamStreak(user.id, 'GATE'),
+    QuizAttempt.countDocuments({
+      userId: user.id,
+      examCode: 'GATE',
+      status: { $in: ['SUBMITTED', 'AUTO_SUBMITTED'] },
+    }),
+    QuizAnswer.find({ userId: user.id, examCode: 'GATE', isAttempted: true })
+      .select('isCorrect questionId')
+      .lean() as any,
+    PracticeHistory.find({ userId: user.id, examCode: 'GATE' })
+      .select('isCorrect questionId')
+      .lean() as any,
+    Question.countDocuments({ examCode: 'GATE', isPublished: true }),
+    Bookmark.countDocuments({ userId: user.id, examCode: 'GATE' }),
+  ]);
+
+  const allResponses = [...quizAnswers, ...practiceAnswers];
+  const correctCount = allResponses.filter((r: any) => r.isCorrect).length;
+  const solvedIds = new Set<string>(allResponses.filter((r: any) => r.isCorrect).map((r: any) => r.questionId));
+  const wrongIds = new Set<string>(allResponses.filter((r: any) => !r.isCorrect).map((r: any) => r.questionId));
+  const incorrectCount = Array.from(wrongIds).filter((id) => !solvedIds.has(id)).length;
+  const avgAccuracy =
+    allResponses.length > 0 ? Math.round((correctCount / allResponses.length) * 100) : 0;
+
+  return (
+    <div className="container page-wrapper" style={{ maxWidth: '1080px', margin: '0 auto' }}>
+      <div style={{ marginBottom: '2rem' }}>
+        <div
+          style={{
+            display: 'inline-block',
+            padding: '0.22rem 0.7rem',
+            borderRadius: '999px',
+            fontSize: '0.72rem',
+            fontWeight: 800,
+            color: '#60a5fa',
+            background: 'rgba(59,130,246,0.14)',
+            border: '1px solid rgba(59,130,246,0.35)',
+            marginBottom: '0.6rem',
+          }}
+        >
+          💻 GATE CS/IT DASHBOARD
+        </div>
+        <h1 style={{ fontSize: '2rem', fontWeight: 800, letterSpacing: '-0.02em', marginBottom: '0.35rem' }}>
+          Welcome back, {user.name}
+        </h1>
+        <p style={{ color: 'var(--text-secondary)', maxWidth: '640px' }}>
+          Dedicated GATE Computer Science &amp; IT workspace — strictly separated from TRE, SEBI, and RBI.
+        </p>
+      </div>
+
+      {/* 4 KPI Cards — matching TRE dashboard layout */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+          gap: '1rem',
+          marginBottom: '2rem',
+        }}
+      >
+        <div className="glass-card" style={{ padding: '1.25rem' }}>
+          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>
+            Current GATE Streak
+          </div>
+          <div style={{ fontSize: '2rem', fontWeight: 800, color: '#f59e0b' }}>
+            {streak.currentStreak} days
+          </div>
+        </div>
+        <div className="glass-card" style={{ padding: '1.25rem' }}>
+          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>
+            Longest Streak
+          </div>
+          <div style={{ fontSize: '2rem', fontWeight: 800 }}>
+            {streak.longestStreak} days
+          </div>
+        </div>
+        <div className="glass-card" style={{ padding: '1.25rem' }}>
+          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>
+            GATE Attempts
+          </div>
+          <div style={{ fontSize: '2rem', fontWeight: 800 }}>
+            {attemptsCount}
+          </div>
+        </div>
+        <div className="glass-card" style={{ padding: '1.25rem' }}>
+          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>
+            Average Accuracy
+          </div>
+          <div style={{ fontSize: '2rem', fontWeight: 800, color: '#22c55e' }}>
+            {avgAccuracy}%
+          </div>
+        </div>
+      </div>
+
+      {/* 4 Navigation Cards — matching TRE dashboard layout */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+          gap: '1rem',
+        }}
+      >
+        <Link href="/gate/practice" className="glass-card" style={{ padding: '1.5rem', textDecoration: 'none', color: 'inherit' }}>
+          <div style={{ fontSize: '1.8rem', marginBottom: '0.5rem' }}>📝</div>
+          <h2 style={{ fontSize: '1.15rem', fontWeight: 800, marginBottom: '0.25rem' }}>Practice &amp; History</h2>
+          <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
+            {publishedQuestionsCount} historical questions with date, subject &amp; difficulty filters.
+          </p>
+        </Link>
+        <Link href="/gate/practice?mode=incorrect" className="glass-card" style={{ padding: '1.5rem', textDecoration: 'none', color: 'inherit' }}>
+          <div style={{ fontSize: '1.8rem', marginBottom: '0.5rem' }}>❌</div>
+          <h2 style={{ fontSize: '1.15rem', fontWeight: 800, marginBottom: '0.25rem' }}>Incorrect Questions</h2>
+          <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
+            {incorrectCount} unresolved wrong question{incorrectCount === 1 ? '' : 's'} ready for revision.
+          </p>
+        </Link>
+        <Link href="/gate/quiz" className="glass-card" style={{ padding: '1.5rem', textDecoration: 'none', color: 'inherit' }}>
+          <div style={{ fontSize: '1.8rem', marginBottom: '0.5rem' }}>🔥</div>
+          <h2 style={{ fontSize: '1.15rem', fontWeight: 800, marginBottom: '0.25rem' }}>Daily Streak Quiz</h2>
+          <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
+            {streak.isTodayCompleted
+              ? 'Completed today — retake anytime.'
+              : '80-question, 80-minute GATE CS/IT daily challenge.'}
+          </p>
+        </Link>
+        <Link href="/gate/practice?mode=bookmarked" className="glass-card" style={{ padding: '1.5rem', textDecoration: 'none', color: 'inherit' }}>
+          <div style={{ fontSize: '1.8rem', marginBottom: '0.5rem' }}>★</div>
+          <h2 style={{ fontSize: '1.15rem', fontWeight: 800, marginBottom: '0.25rem' }}>Bookmarked Questions</h2>
+          <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
+            {bookmarksCount} saved question{bookmarksCount === 1 ? '' : 's'} for quick revision.
+          </p>
+        </Link>
+      </div>
+    </div>
+  );
+}

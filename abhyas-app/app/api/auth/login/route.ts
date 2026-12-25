@@ -72,7 +72,16 @@ export async function POST(request: Request) {
     const safeUser = toSafeUser(user);
     const token = await createToken(safeUser);
 
-    const response = NextResponse.json({ user: safeUser }, { status: 200 });
+    const { getExamDashboardPath } = await import('@/lib/types');
+    const dashboardPath = safeUser.selectedExam ? getExamDashboardPath(safeUser.selectedExam) : null;
+    const response = NextResponse.json(
+      {
+        user: safeUser,
+        requiresExamSelection: !safeUser.selectedExam,
+        dashboardPath,
+      },
+      { status: 200 }
+    );
     setAuthCookie(response, token);
 
     return response;

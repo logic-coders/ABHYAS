@@ -8,6 +8,7 @@ import mongoose from 'mongoose';
  * - sampleTexts: last ~160 raw English question texts, injected into LLM prompts
  */
 const GeneratedQuestionHistorySchema = new mongoose.Schema({
+  examCode: { type: String, enum: ['TRE', 'GATE', 'SEBI', 'RBI'], default: 'TRE', index: true },
   subject: { type: String, required: true, unique: true },
   fingerprints: [{ type: String }],
   sampleTexts: [{ type: String }],

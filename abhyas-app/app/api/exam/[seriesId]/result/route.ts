@@ -1,5 +1,5 @@
 import { NextResponse, NextRequest } from 'next/server';
-import { getCurrentUser } from '@/lib/utils/auth';
+import { getFreshAuthenticatedUser } from '@/lib/utils/exam-guard';
 import { getTestSeriesById } from '@/lib/db/metadata-store';
 import connectToDatabase from '@/lib/db/mongoose';
 import { Result } from '@/lib/models/Result';
@@ -15,13 +15,22 @@ export async function GET(
   { params }: { params: Promise<{ seriesId: string }> }
 ) {
   try {
-    const user = await getCurrentUser(request);
+    const user = await getFreshAuthenticatedUser(request);
     if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const { seriesId } = await params;
     await connectToDatabase();
+
+    const series = await getTestSeriesById(seriesId);
+    const seriesExam = series?.examCode || 'TRE';
+    if (user.role !== 'admin' && user.selectedExam !== seriesExam) {
+      return NextResponse.json(
+        { error: `Access denied. This result belongs to ${seriesExam}, not ${user.selectedExam || 'unselected exam'}.` },
+        { status: 403 }
+      );
+    }
 
     // Fetch latest result for this user and series
     const latestResult = await Result.findOne({
@@ -30,8 +39,6 @@ export async function GET(
     })
       .sort({ date: -1 })
       .lean();
-
-    const series = await getTestSeriesById(seriesId);
 
     if (latestResult && series) {
       // Enrich all breakdown items with latest explanations strictly in the question's language

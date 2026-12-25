@@ -1,3 +1,6 @@
+export * from './exams';
+import type { ExamCode } from './exams';
+
 /* ─── Shared TypeScript types for Abhyas ─── */
 
 /**
@@ -105,6 +108,7 @@ export interface TestSeries {
   testType?: 'practice' | 'prev-year';
   durationMinutes?: number;
   bilingualQuestions?: BilingualQuestion[];
+  examCode?: ExamCode;
 }
 
 export interface Question {
@@ -160,6 +164,7 @@ export interface User {
   streakHistory?: string[];
   resetOtp?: string;
   resetOtpExpiry?: string;
+  selectedExam?: ExamCode | null;
 }
 
 export interface SafeUser {
@@ -173,12 +178,14 @@ export interface SafeUser {
   longestStreak?: number;
   lastStreakDate?: string;
   streakHistory?: string[];
+  selectedExam?: ExamCode | null;
 }
 
 export interface AuthContextType {
   user: SafeUser | null;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (name: string, email: string, password: string) => Promise<void>;
+  register: (name: string, email: string, password: string, selectedExam: ExamCode) => Promise<void>;
+  selectExam: (examCode: ExamCode) => Promise<{ success: boolean; dashboardPath?: string; error?: string }>;
   logout: () => Promise<void>;
 }

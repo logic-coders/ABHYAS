@@ -18,7 +18,7 @@ export default async function TestHistoryPage() {
     await clearAdminResultsOlderThanToday(user.id);
   }
 
-  const results = await getResultsByUser(user.id);
+  const results = await getResultsByUser(user.id, 'TRE');
 
   return (
     <div className="container page-wrapper">

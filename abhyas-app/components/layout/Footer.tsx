@@ -8,7 +8,11 @@ export default function Footer() {
   const pathname = usePathname();
 
   // Hide footer on exam and quiz pages for distraction-free arena
-  if (pathname?.startsWith('/exam') || pathname?.startsWith('/quiz')) {
+  if (
+    pathname?.startsWith('/exam') ||
+    pathname?.startsWith('/quiz') ||
+    (pathname?.startsWith('/gate/quiz/') && pathname !== '/gate/quiz')
+  ) {
     return null;
   }
 

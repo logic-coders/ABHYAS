@@ -14,6 +14,7 @@ const UserSchema = new mongoose.Schema({
   longestStreak: { type: Number, default: 0 },
   lastStreakDate: { type: String },
   streakHistory: [{ type: String }],
+  selectedExam: { type: String, enum: ['TRE', 'GATE', 'SEBI', 'RBI'], default: null, index: true },
 });
 
 export const User = mongoose.models.User || mongoose.model('User', UserSchema);

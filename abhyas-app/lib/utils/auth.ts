@@ -1,7 +1,7 @@
 import { SignJWT, jwtVerify } from 'jose';
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
-import { SafeUser, User } from '@/lib/types';
+import { SafeUser, User, ExamCode, isValidExamCode } from '@/lib/types';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'abhyas-dev-secret-change-in-production';
 const COOKIE_NAME = 'abhyas-token';
@@ -53,12 +53,14 @@ export async function createToken(user: SafeUser): Promise<string> {
 export async function verifyToken(token: string): Promise<SafeUser | null> {
   try {
     const { payload } = await jwtVerify(token, getJwtSecretKey());
+    const rawExam = payload.selectedExam;
     return {
       id: payload.id as string,
       name: payload.name as string,
       email: payload.email as string,
       role: payload.role as 'admin' | 'user',
       accountStatus: payload.accountStatus as 'PENDING' | 'APPROVED' | 'REJECTED',
+      selectedExam: isValidExamCode(rawExam) ? rawExam : null,
     };
   } catch (err) {
     console.error("verifyToken error:", err);
@@ -113,6 +115,7 @@ export function toSafeUser(user: User): SafeUser {
     email: user.email,
     role,
     accountStatus,
+    selectedExam: isValidExamCode(user.selectedExam) ? (user.selectedExam as ExamCode) : null,
   };
 }
 

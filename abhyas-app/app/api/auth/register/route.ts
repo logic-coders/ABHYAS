@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
-import { addUser } from '@/lib/db/user-store';
+import { addUser, setCandidateExamSelection } from '@/lib/db/user-store';
 import { createToken, setAuthCookie, toSafeUser, isAdminEmail } from '@/lib/utils/auth';
 import { hashPassword } from '@/lib/utils/password';
-import { User } from '@/lib/types';
+import { User, isValidExamCode, getExamDashboardPath } from '@/lib/types';
+import { ensureExamsAndGateSubjectsSeeded } from '@/lib/db/exam-seed';
 import { v4 as uuidv4 } from 'uuid';
 
 /**
@@ -13,12 +14,20 @@ import { v4 as uuidv4 } from 'uuid';
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { name, email, password } = body;
+    const { name, email, password, selectedExam } = body;
 
     // Validation
     if (!name || !email || !password) {
       return NextResponse.json(
         { error: 'Name, email, and password are required' },
+        { status: 400 }
+      );
+    }
+
+    const normalizedExam = typeof selectedExam === 'string' ? selectedExam.trim().toUpperCase() : '';
+    if (!isValidExamCode(normalizedExam)) {
+      return NextResponse.json(
+        { error: 'Please select your target examination (TRE, GATE, SEBI, or RBI).' },
         { status: 400 }
       );
     }
@@ -51,6 +60,8 @@ export async function POST(request: Request) {
     const normalizedEmail = email.toLowerCase().trim();
     const isAdmin = isAdminEmail(normalizedEmail);
 
+    await ensureExamsAndGateSubjectsSeeded();
+
     const user: User = {
       id: uuidv4(),
       name: name.trim(),
@@ -59,9 +70,11 @@ export async function POST(request: Request) {
       role: isAdmin ? 'admin' : 'user',
       accountStatus: isAdmin ? 'APPROVED' : 'PENDING',
       createdAt: new Date().toISOString(),
+      selectedExam: normalizedExam,
     };
 
     await addUser(user);
+    await setCandidateExamSelection(user.id, normalizedExam);
 
     const safeUser = toSafeUser(user);
 
@@ -69,7 +82,11 @@ export async function POST(request: Request) {
     if (isAdmin) {
       const token = await createToken(safeUser);
       const response = NextResponse.json(
-        { message: 'Registration successful. Admin account active.', user: safeUser },
+        {
+          message: 'Registration successful. Admin account active.',
+          user: safeUser,
+          dashboardPath: getExamDashboardPath(normalizedExam),
+        },
         { status: 201 }
       );
       setAuthCookie(response, token);
@@ -77,7 +94,11 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json(
-      { message: 'Registration successful. Account pending admin approval.', user: safeUser },
+      {
+        message: 'Registration successful. Account pending admin approval.',
+        user: safeUser,
+        dashboardPath: getExamDashboardPath(normalizedExam),
+      },
       { status: 201 }
     );
   } catch (error) {

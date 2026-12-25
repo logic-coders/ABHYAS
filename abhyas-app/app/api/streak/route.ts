@@ -1,9 +1,9 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { getTodayDateIST } from '@/lib/utils/date-utils';
 import { v4 as uuidv4 } from 'uuid';
-import { getUser } from '@/lib/utils/auth';
-import { getUserById } from '@/lib/db/user-store';
-import { SUBJECTS, Subject, BilingualQuestion } from '@/lib/types';
+import { requireExamApiAccess } from '@/lib/utils/exam-guard';
+import { getExamStreak } from '@/lib/db/streak-store';
+import { SUBJECTS, BilingualQuestion } from '@/lib/types';
 import { BILINGUAL_STREAK_QUESTIONS } from '@/lib/services/streak-pool';
 import { generateStreakQuestions, translateQuestionsToHindi, normalizeForFingerprint } from '@/lib/services/gemini';
 import { getGeneratedQuestionHistory, addGeneratedQuestionHistory } from '@/lib/db/metadata-store';
@@ -14,27 +14,26 @@ export const dynamic = 'force-dynamic';
 
 /**
  * GET /api/streak
- * Returns current user's streak stats, today's subject, and today's active streak quiz.
- * Auto-generates today's streak quiz with English & Hindi support if it doesn't exist yet.
+ * TRE-only Daily Streak endpoint. Strictly isolated from GATE/SEBI/RBI.
  */
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
-    const authUser = await getUser();
-    if (!authUser) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const guard = await requireExamApiAccess(request, 'TRE');
+    if (guard.response) return guard.response;
+    const authUser = guard.user;
 
-    const fullUser = await getUserById(authUser.id);
+    const treStreak = await getExamStreak(authUser.id, 'TRE');
     const todayDate = getTodayDateIST();
     const dayIndex = Math.floor(Date.now() / (1000 * 60 * 60 * 24)) % SUBJECTS.length;
     const todaySubject = SUBJECTS[dayIndex];
 
     await connectToDatabase();
 
-    // Look for today's streak quiz
+    // Look for today's TRE streak quiz
     let streakQuiz = await TestSeries.findOne({
       isDailyStreak: true,
       streakDate: todayDate,
+      $or: [{ examCode: 'TRE' }, { examCode: { $exists: false } }],
     }).lean();
 
     // Auto-generate if it doesn't exist yet (no admin intervention required)
@@ -112,6 +111,7 @@ export async function GET() {
         durationPerQuestion: 30,
         isDailyStreak: true,
         streakDate: todayDate,
+        examCode: 'TRE',
         bilingualQuestions,
         cachedQuestions: cachedQuestionsMap,
         answers: answersMap,
@@ -123,15 +123,13 @@ export async function GET() {
       console.log(`🔥 Auto-created bilingual streak quiz for ${todayDate}: ${todaySubject}`);
     }
 
-    const isTodayCompleted = fullUser?.lastStreakDate === todayDate;
-
     return NextResponse.json({
       streak: {
-        currentStreak: fullUser?.currentStreak || 0,
-        longestStreak: fullUser?.longestStreak || 0,
-        lastStreakDate: fullUser?.lastStreakDate || null,
-        streakHistory: fullUser?.streakHistory || [],
-        isTodayCompleted,
+        currentStreak: treStreak.currentStreak,
+        longestStreak: treStreak.longestStreak,
+        lastStreakDate: treStreak.lastCompletedDate,
+        streakHistory: treStreak.completedDates,
+        isTodayCompleted: treStreak.isTodayCompleted,
       },
       todaySubject,
       streakDate: todayDate,

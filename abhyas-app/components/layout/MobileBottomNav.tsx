@@ -3,125 +3,97 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/lib/context/auth-context';
+import { getExamDashboardPath } from '@/lib/types';
 
 export default function MobileBottomNav() {
   const pathname = usePathname();
   const { user } = useAuth();
 
-  // Do not show on exam/quiz taking pages
-  if (pathname?.startsWith('/exam') || (pathname?.startsWith('/quiz/') && pathname !== '/quiz')) {
+  const isGateQuizAttempt =
+    pathname?.startsWith('/gate/quiz/') && pathname !== '/gate/quiz' && !pathname.endsWith('/result');
+
+  if (
+    pathname?.startsWith('/exam') ||
+    (pathname?.startsWith('/quiz/') && pathname !== '/quiz') ||
+    isGateQuizAttempt
+  ) {
     return null;
   }
 
-  // Determine active states
-  const isHome = pathname === '/';
-  const isPractice = pathname === '/tests';
-  const isPrevYear = pathname === '/prev-year';
-  const isQuiz = pathname?.startsWith('/quiz');
-  const isAdmin = pathname?.startsWith('/admin');
-  const isHistory = pathname === '/test-history';
+  const activeExam = user?.selectedExam;
+
+  const items = !user
+    ? [
+        { href: '/', label: 'Home', active: pathname === '/', icon: '🏠' },
+        { href: '/login', label: 'Login', active: pathname === '/login', icon: '🔐' },
+        { href: '/register', label: 'Register', active: pathname === '/register', icon: '📝' },
+      ]
+    : activeExam === 'GATE'
+    ? [
+        { href: '/gate/dashboard', label: 'Dashboard', active: pathname === '/gate/dashboard', icon: '🏠' },
+        { href: '/gate/practice', label: 'Practice', active: pathname?.startsWith('/gate/practice'), icon: '🎯' },
+        { href: '/gate/quiz', label: 'Quiz', active: pathname?.startsWith('/gate/quiz'), icon: '🔥' },
+        { href: '/profile', label: 'Profile', active: pathname === '/profile', icon: '👤' },
+      ]
+    : activeExam === 'TRE'
+    ? [
+        { href: '/tre/dashboard', label: 'Dashboard', active: pathname === '/tre/dashboard', icon: '🏠' },
+        { href: '/tests', label: 'Practice', active: pathname === '/tests', icon: '📝' },
+        { href: '/prev-year', label: 'Prev Year', active: pathname === '/prev-year', icon: '📜' },
+        { href: '/quiz', label: 'Quiz', active: pathname?.startsWith('/quiz'), icon: '🔥' },
+        user.role === 'admin'
+          ? { href: '/admin', label: 'Admin', active: pathname?.startsWith('/admin'), icon: '⚙️' }
+          : { href: '/test-history', label: 'History', active: pathname === '/test-history', icon: '📊' },
+      ]
+    : activeExam
+    ? [
+        {
+          href: getExamDashboardPath(activeExam),
+          label: 'Dashboard',
+          active: pathname === getExamDashboardPath(activeExam),
+          icon: '🏠',
+        },
+        { href: '/profile', label: 'Profile', active: pathname === '/profile', icon: '👤' },
+      ]
+    : [
+        { href: '/select-exam', label: 'Select Exam', active: pathname === '/select-exam', icon: '🎯' },
+        { href: '/profile', label: 'Profile', active: pathname === '/profile', icon: '👤' },
+      ];
 
   return (
-    <nav className="mobile-bottom-nav">
+    <nav className="mobile-bottom-nav" aria-label="Mobile Navigation">
       <ul className="nav-items">
-        <li className="nav-item">
-          <Link href="/" className={`nav-link ${isHome ? 'active' : ''}`}>
-            <div className="icon-wrapper">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-                <polyline points="9 22 9 12 15 12 15 22"></polyline>
-              </svg>
-            </div>
-            <span>Home</span>
-          </Link>
-        </li>
-
-        <li className="nav-item">
-          <Link href="/tests" className={`nav-link ${isPractice ? 'active' : ''}`}>
-            <div className="icon-wrapper">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                <polyline points="14 2 14 8 20 8"></polyline>
-                <line x1="16" y1="13" x2="8" y2="13"></line>
-                <line x1="16" y1="17" x2="8" y2="17"></line>
-                <polyline points="10 9 9 9 8 9"></polyline>
-              </svg>
-            </div>
-            <span>Practice</span>
-          </Link>
-        </li>
-
-        <li className="nav-item">
-          <Link href="/prev-year" className={`nav-link ${isPrevYear ? 'active' : ''}`}>
-            <div className="icon-wrapper">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="10"></circle>
-                <polyline points="12 6 12 12 16 14"></polyline>
-              </svg>
-            </div>
-            <span>Prev Year</span>
-          </Link>
-        </li>
-
-        <li className="nav-item">
-          <Link href="/quiz" className={`nav-link ${isQuiz ? 'active' : ''}`}>
-            <div className="icon-wrapper">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"></path>
-              </svg>
-            </div>
-            <span>Quiz</span>
-          </Link>
-        </li>
-
-        <li className="nav-item">
-          {user?.role === 'admin' ? (
-            <Link href="/admin" className={`nav-link ${isAdmin ? 'active' : ''}`}>
-              <div className="icon-wrapper">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-                  <path d="m9 12 2 2 4-4"></path>
-                </svg>
-              </div>
-              <span>Admin</span>
+        {items.map((item) => (
+          <li key={item.href} className="nav-item">
+            <Link href={item.href} className={`nav-link ${item.active ? 'active' : ''}`}>
+              <div className="icon-wrapper">{item.icon}</div>
+              <span>{item.label}</span>
             </Link>
-          ) : (
-            <Link href="/test-history" className={`nav-link ${isHistory ? 'active' : ''}`}>
-              <div className="icon-wrapper">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M12 8v4l3 3"></path>
-                  <circle cx="12" cy="12" r="9"></circle>
-                </svg>
-              </div>
-              <span>History</span>
-            </Link>
-          )}
-        </li>
+          </li>
+        ))}
       </ul>
 
       <style jsx>{`
         .mobile-bottom-nav {
-          display: none; /* Hidden on desktop by default */
+          display: none;
         }
 
         @media (max-width: 768px) {
           .mobile-bottom-nav {
             display: block;
             position: fixed;
-            bottom: 16px;
+            bottom: 14px;
             left: 50%;
             transform: translateX(-50%);
-            width: calc(100% - 1.5rem);
-            max-width: 420px;
-            background: var(--bg-card);
+            width: calc(100% - 1.25rem);
+            max-width: 440px;
+            background: var(--modal-bg);
             border: 1px solid var(--border-medium);
             border-radius: 2rem;
-            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.2), 0 8px 10px -6px rgba(0, 0, 0, 0.15);
-            padding: 0.35rem 0.5rem;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.35);
+            padding: 0.35rem 0.45rem;
             z-index: 1000;
             backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            box-sizing: border-box;
           }
 
           .nav-items {
@@ -131,7 +103,6 @@ export default function MobileBottomNav() {
             list-style: none;
             padding: 0;
             margin: 0;
-            width: 100%;
           }
 
           .nav-item {
@@ -145,14 +116,11 @@ export default function MobileBottomNav() {
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: center;
             text-decoration: none;
             color: var(--text-muted);
-            font-size: 0.68rem;
-            font-weight: 600;
-            gap: 0.15rem;
-            transition: all 0.2s ease;
-            width: 100%;
+            font-size: 0.65rem;
+            font-weight: 700;
+            gap: 0.12rem;
             padding: 0.15rem 0;
           }
 
@@ -160,25 +128,18 @@ export default function MobileBottomNav() {
             display: flex;
             align-items: center;
             justify-content: center;
-            width: 36px;
-            height: 36px;
-            border-radius: 50%;
-            transition: all 0.2s ease;
-          }
-
-          .icon-wrapper svg {
-            width: 19px;
-            height: 19px;
-            stroke-width: 2.2;
+            width: 34px;
+            height: 30px;
+            border-radius: 999px;
+            font-size: 1rem;
           }
 
           .nav-link.active {
-            color: #6366f1; /* Purple/Indigo color matching screenshot */
+            color: #60a5fa;
           }
 
           .nav-link.active .icon-wrapper {
-            background-color: rgba(99, 102, 241, 0.15); /* Purple pill background */
-            color: #6366f1;
+            background: rgba(59, 130, 246, 0.18);
           }
         }
       `}</style>

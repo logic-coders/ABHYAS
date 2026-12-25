@@ -20,6 +20,7 @@ function toPlainUser(doc: any): UserType {
     longestStreak: doc.longestStreak || 0,
     lastStreakDate: doc.lastStreakDate,
     streakHistory: doc.streakHistory || [],
+    selectedExam: doc.selectedExam || null,
   };
 }
 
@@ -105,6 +106,24 @@ export async function updateUser(userId: string, updates: Partial<UserType>): Pr
   if (!result) {
     throw new Error('User not found');
   }
+}
+
+export async function setCandidateExamSelection(userId: string, examCode: NonNullable<UserType['selectedExam']>): Promise<void> {
+  await connectToDatabase();
+  const { CandidateExamSelection } = await import('@/lib/models/CandidateExamSelection');
+  const now = new Date().toISOString();
+
+  await User.findOneAndUpdate({ id: userId }, { $set: { selectedExam: examCode } });
+
+  await CandidateExamSelection.findOneAndUpdate(
+    { userId },
+    {
+      $set: { examCode, updatedAt: now },
+      $setOnInsert: { selectedAt: now },
+      $push: { history: { examCode, selectedAt: now } },
+    },
+    { upsert: true, new: true }
+  );
 }
 
 export { MAX_USERS, MAX_ADMINS };

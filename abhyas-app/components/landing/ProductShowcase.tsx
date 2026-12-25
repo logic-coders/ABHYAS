@@ -1,6 +1,131 @@
 'use client';
 
+import { useAuth } from '@/lib/context/auth-context';
+import { ExamCode } from '@/lib/types';
+
+interface ShowcaseConfig {
+  url: string;
+  badge: string;
+  badgeColor: string;
+  title: string;
+  subtitle: string;
+  questionPill: string;
+  subjectName: string;
+  marksText: string;
+  negText: string;
+  lang: string;
+  timer: string;
+  questionText: string;
+  options: { label: string; text: string; selected?: boolean }[];
+  notVisitedCount: number;
+  paletteLabel: string;
+  finishLabel: string;
+}
+
+const SHOWCASE_BY_EXAM: Record<ExamCode, ShowcaseConfig> = {
+  TRE: {
+    url: 'abhyas.app/exam/music-test-1',
+    badge: 'MUSIC',
+    badgeColor: '#2563eb',
+    title: 'Music Test - 1',
+    subtitle: '80 Questions • Standard Marking (+1.00, -0.25)',
+    questionPill: 'Question 1 of 80',
+    subjectName: 'Music',
+    marksText: '+1.00',
+    negText: '-0.25',
+    lang: 'English',
+    timer: '01:19:54',
+    questionText: 'In the word \u2018Naad\u2019 the meaning of the letter \u2018Na\u2019 is :-',
+    options: [
+      { label: 'A', text: 'Prana Vayu', selected: true },
+      { label: 'B', text: 'Agni Shakti' },
+      { label: 'C', text: 'Omkar' },
+      { label: 'D', text: 'More than one of the above' },
+      { label: 'E', text: 'None of the above' },
+    ],
+    notVisitedCount: 78,
+    paletteLabel: 'All 80 Questions',
+    finishLabel: 'Finish & View Scoreboard',
+  },
+  GATE: {
+    url: 'abhyas.app/gate/quiz/daily-streak',
+    badge: 'GATE CS/IT',
+    badgeColor: '#2563eb',
+    title: 'GATE CS/IT — Daily Streak Quiz',
+    subtitle: '80 Questions • 80 Mins Holistic Timer (MCQ + NAT)',
+    questionPill: 'Question 1 of 80',
+    subjectName: 'Algorithms',
+    marksText: '+1.00',
+    negText: '0.00',
+    lang: 'MCQ',
+    timer: '01:19:42',
+    questionText:
+      'What is the worst-case time complexity of building a binary heap from an unsorted array of n elements using Floyd\u2019s bottom-up heapify algorithm?',
+    options: [
+      { label: 'A', text: 'O(log n)' },
+      { label: 'B', text: 'O(n)', selected: true },
+      { label: 'C', text: 'O(n log n)' },
+      { label: 'D', text: 'O(n²)' },
+    ],
+    notVisitedCount: 78,
+    paletteLabel: 'All 80 Questions',
+    finishLabel: 'Submit Quiz',
+  },
+  SEBI: {
+    url: 'abhyas.app/sebi/dashboard',
+    badge: 'SEBI',
+    badgeColor: '#059669',
+    title: 'SEBI Grade A — Mock Preview',
+    subtitle: '50 Questions • 50 Mins Timed Practice',
+    questionPill: 'Question 1 of 50',
+    subjectName: 'Securities Markets',
+    marksText: '+1.00',
+    negText: '-0.25',
+    lang: 'English',
+    timer: '00:49:48',
+    questionText:
+      'Which statutory body regulates the Indian securities market to protect investor interests?',
+    options: [
+      { label: 'A', text: 'Reserve Bank of India (RBI)' },
+      { label: 'B', text: 'Securities and Exchange Board of India (SEBI)', selected: true },
+      { label: 'C', text: 'IRDAI' },
+      { label: 'D', text: 'PFRDA' },
+    ],
+    notVisitedCount: 48,
+    paletteLabel: 'All 50 Questions',
+    finishLabel: 'Submit Mock',
+  },
+  RBI: {
+    url: 'abhyas.app/rbi/dashboard',
+    badge: 'RBI',
+    badgeColor: '#d97706',
+    title: 'RBI Grade B — Mock Preview',
+    subtitle: '50 Questions • 50 Mins Timed Practice',
+    questionPill: 'Question 1 of 50',
+    subjectName: 'Economics & Finance',
+    marksText: '+1.00',
+    negText: '-0.25',
+    lang: 'English',
+    timer: '00:49:50',
+    questionText:
+      'Which monetary policy rate is the rate at which commercial banks borrow short-term funds from the RBI against government securities?',
+    options: [
+      { label: 'A', text: 'Repo Rate', selected: true },
+      { label: 'B', text: 'Cash Reserve Ratio (CRR)' },
+      { label: 'C', text: 'Statutory Liquidity Ratio (SLR)' },
+      { label: 'D', text: 'Reverse Repo Rate' },
+    ],
+    notVisitedCount: 48,
+    paletteLabel: 'All 50 Questions',
+    finishLabel: 'Submit Mock',
+  },
+};
+
 export default function ProductShowcase() {
+  const { user } = useAuth();
+  const examCode: ExamCode = user?.selectedExam || 'TRE';
+  const cfg = SHOWCASE_BY_EXAM[examCode];
+
   return (
     <section className="showcase-section">
       <div className="showcase-header">
@@ -19,7 +144,7 @@ export default function ProductShowcase() {
             <span className="dot dot-yellow"></span>
             <span className="dot dot-green"></span>
           </div>
-          <div className="browser-url">abhyas.app/exam/music-test-1</div>
+          <div className="browser-url">{cfg.url}</div>
         </div>
 
         {/* Live Exam Mode Interface */}
@@ -27,17 +152,17 @@ export default function ProductShowcase() {
           {/* Top Exam Navigation Bar */}
           <div className="preview-top-nav">
             <div className="preview-branding">
-              <span className="preview-subject-badge">MUSIC</span>
+              <span className="preview-subject-badge" style={{ background: cfg.badgeColor }}>{cfg.badge}</span>
               <div className="preview-titles">
-                <span className="preview-main-title">Music Test - 1</span>
-                <span className="preview-sub-title">80 Questions • Standard Marking (+1.00, -0.25)</span>
+                <span className="preview-main-title">{cfg.title}</span>
+                <span className="preview-sub-title">{cfg.subtitle}</span>
               </div>
             </div>
             <div className="preview-controls">
               <span className="preview-cbt-badge">
                 <span className="cbt-dot" /> CBT Exam Mode
               </span>
-              <span className="preview-lang-badge">English</span>
+              <span className="preview-lang-badge">{cfg.lang}</span>
               <span className="preview-theme-icon">🌙</span>
             </div>
           </div>
@@ -49,51 +174,29 @@ export default function ProductShowcase() {
               <div className="preview-q-card">
                 {/* Question Info Header */}
                 <div className="q-card-header">
-                  <div className="q-badge-pill">Question 1 of 80</div>
-                  <span className="q-subject-name">Music</span>
+                  <div className="q-badge-pill">{cfg.questionPill}</div>
+                  <span className="q-subject-name">{cfg.subjectName}</span>
                   <div className="q-marks-pill">
-                    Marks: <strong className="pos-marks">+1.00</strong> | Neg: <strong className="neg-marks">-0.25</strong>
+                    Marks: <strong className="pos-marks">{cfg.marksText}</strong> | Neg: <strong className="neg-marks">{cfg.negText}</strong>
                   </div>
                 </div>
 
                 {/* Question Text */}
                 <h3 className="q-question-text">
-                  In the word &lsquo;Naad&rsquo; the meaning of the letter &lsquo;Na&rsquo; is :-
+                  {cfg.questionText}
                 </h3>
 
                 {/* Options List */}
                 <div className="q-options-list">
-                  <div className="q-option-item selected">
-                    <div className="q-radio-circle checked">
-                      <span className="q-radio-dot" />
+                  {cfg.options.map((opt) => (
+                    <div key={opt.label} className={`q-option-item ${opt.selected ? 'selected' : ''}`}>
+                      <div className={`q-radio-circle ${opt.selected ? 'checked' : ''}`}>
+                        {opt.selected && <span className="q-radio-dot" />}
+                      </div>
+                      <span className="q-opt-label">({opt.label})</span>
+                      <span className="q-opt-text">{opt.text}</span>
                     </div>
-                    <span className="q-opt-label">(A)</span>
-                    <span className="q-opt-text">Prana Vayu</span>
-                  </div>
-
-                  <div className="q-option-item">
-                    <div className="q-radio-circle" />
-                    <span className="q-opt-label">(B)</span>
-                    <span className="q-opt-text">Agni Shakti</span>
-                  </div>
-
-                  <div className="q-option-item">
-                    <div className="q-radio-circle" />
-                    <span className="q-opt-label">(C)</span>
-                    <span className="q-opt-text">Omkar</span>
-                  </div>
-
-                  <div className="q-option-item">
-                    <div className="q-radio-circle" />
-                    <span className="q-opt-label">(D)</span>
-                    <span className="q-opt-text">More than one of the above</span>
-                  </div>
-
-                  <div className="q-option-item">
-                    <div className="q-radio-circle" />
-                    <span className="q-opt-label">(E)</span>
-                    <span className="q-opt-text">None of the above</span>
-                  </div>
+                  ))}
                 </div>
               </div>
 
@@ -115,29 +218,29 @@ export default function ProductShowcase() {
               {/* Timer Card */}
               <div className="preview-timer-card">
                 <span className="timer-label">TIME REMAINING</span>
-                <span className="timer-clock">01:19:54</span>
+                <span className="timer-clock">{cfg.timer}</span>
               </div>
 
               {/* 5-State Legend Badges */}
               <div className="preview-legend-grid">
                 <div className="legend-badge-item badge-green">
-                  <span className="l-count">1</span>
+                  <span className="l-count" style={{ background: '#22c55e', color: '#fff' }}>1</span>
                   <span className="l-text">Answered</span>
                 </div>
                 <div className="legend-badge-item badge-red">
-                  <span className="l-count">0</span>
+                  <span className="l-count" style={{ background: '#ef4444', color: '#fff' }}>0</span>
                   <span className="l-text">Not Answered</span>
                 </div>
                 <div className="legend-badge-item badge-gray">
-                  <span className="l-count">78</span>
+                  <span className="l-count" style={{ background: '#64748b', color: '#fff' }}>{cfg.notVisitedCount}</span>
                   <span className="l-text">Not Visited</span>
                 </div>
                 <div className="legend-badge-item badge-purple">
-                  <span className="l-count">1</span>
+                  <span className="l-count" style={{ background: '#a855f7', color: '#fff' }}>1</span>
                   <span className="l-text">Marked for Review</span>
                 </div>
                 <div className="legend-badge-item badge-ans-purple">
-                  <span className="l-count">0</span>
+                  <span className="l-count" style={{ background: '#a855f7', color: '#fff' }}>0</span>
                   <span className="l-text">Ans & Marked</span>
                 </div>
               </div>
@@ -145,7 +248,7 @@ export default function ProductShowcase() {
               {/* Palette Header & Grid */}
               <div className="preview-palette-header">
                 <span className="palette-title">Question Palette</span>
-                <span className="palette-count">All 80 Questions</span>
+                <span className="palette-count">{cfg.paletteLabel}</span>
               </div>
 
               <div className="preview-bubble-grid">
@@ -173,7 +276,7 @@ export default function ProductShowcase() {
 
               {/* Finish & View Scoreboard Button */}
               <button className="preview-finish-btn" type="button">
-                Finish & View Scoreboard
+                {cfg.finishLabel}
               </button>
             </div>
           </div>

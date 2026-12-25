@@ -1,7 +1,8 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 
 export const dynamic = 'force-dynamic';
 import { getTestSeriesById, updateTestSeriesCache } from '@/lib/db/metadata-store';
+import { getFreshAuthenticatedUser } from '@/lib/utils/exam-guard';
 import { downloadPDF } from '@/lib/services/s3';
 import { extractText, Language, parseQuestions } from '@/lib/parsers/pdf-parser';
 import { Question, ManualQuestion } from '@/lib/types';
@@ -20,10 +21,15 @@ function containsDevanagari(text: string): boolean {
  * Fetches questions for test or quiz in the requested language (English or Hindi).
  */
 export async function GET(
-  request: Request,
+  request: NextRequest,
   { params }: { params: Promise<{ seriesId: string }> }
 ) {
   try {
+    const authUser = await getFreshAuthenticatedUser(request);
+    if (!authUser) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const { seriesId } = await params;
     const series = await getTestSeriesById(seriesId);
 
@@ -31,6 +37,14 @@ export async function GET(
       return NextResponse.json(
         { error: 'Test series not found' },
         { status: 404 }
+      );
+    }
+
+    const seriesExam = series.examCode || 'TRE';
+    if (authUser.role !== 'admin' && authUser.selectedExam !== seriesExam) {
+      return NextResponse.json(
+        { error: `Access denied. This test belongs to ${seriesExam}, not ${authUser.selectedExam || 'unselected exam'}.` },
+        { status: 403 }
       );
     }
 

@@ -1,4 +1,4 @@
-import { Subject, ExamFormat, ResultItem } from '@/lib/types';
+import { Subject, ExamFormat, ResultItem, ExamCode } from '@/lib/types';
 import connectToDatabase from '@/lib/db/mongoose';
 import { Result } from '@/lib/models/Result';
 
@@ -15,6 +15,7 @@ export interface TestResultSummary {
   totalQuestions: number;
   percentage: number;
   format?: ExamFormat;
+  examCode?: ExamCode;
   date: string; // ISO string
   breakdown?: ResultItem[];
 }
@@ -46,6 +47,7 @@ function toPlainResult(doc: any): TestResultSummary {
     totalQuestions: doc.totalQuestions,
     percentage: doc.percentage,
     format: (doc.format as ExamFormat) || 'test',
+    examCode: (doc.examCode as ExamCode) || 'TRE',
     date: doc.date,
     breakdown: plainBreakdown,
   };
@@ -57,6 +59,7 @@ export async function saveResult(
   await connectToDatabase();
   const doc = await Result.create({
     ...data,
+    examCode: data.examCode || 'TRE',
     id: data.id || crypto.randomUUID(),
     date: data.date || new Date().toISOString(),
   });
@@ -65,15 +68,25 @@ export async function saveResult(
 
 export const addResult = saveResult;
 
-export async function getAllResults(): Promise<TestResultSummary[]> {
+export async function getAllResults(examCode?: ExamCode): Promise<TestResultSummary[]> {
   await connectToDatabase();
-  const docs = await Result.find({}).sort({ createdAt: -1 }).lean();
+  const filter = examCode
+    ? examCode === 'TRE'
+      ? { $or: [{ examCode: 'TRE' }, { examCode: { $exists: false } }] }
+      : { examCode }
+    : {};
+  const docs = await Result.find(filter).sort({ date: -1 }).lean();
   return docs.map(toPlainResult);
 }
 
-export async function getResultsByUserId(userId: string): Promise<TestResultSummary[]> {
+export async function getResultsByUserId(userId: string, examCode?: ExamCode): Promise<TestResultSummary[]> {
   await connectToDatabase();
-  const docs = await Result.find({ userId }).sort({ createdAt: -1 }).lean();
+  const filter = examCode
+    ? examCode === 'TRE'
+      ? { userId, $or: [{ examCode: 'TRE' }, { examCode: { $exists: false } }] }
+      : { userId, examCode }
+    : { userId };
+  const docs = await Result.find(filter).sort({ date: -1 }).lean();
   return docs.map(toPlainResult);
 }
 

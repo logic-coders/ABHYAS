@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/lib/context/auth-context';
 import ForgotPasswordModal from '@/components/auth/ForgotPasswordModal';
+import ExamSelectionModal from '@/components/auth/ExamSelectionModal';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -15,6 +16,7 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [showForgotModal, setShowForgotModal] = useState(false);
+  const [showExamModal, setShowExamModal] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -24,10 +26,13 @@ export default function LoginPage() {
     const result = await login(email, password);
 
     if (result.success) {
-      // Redirect based on role — the middleware will handle it on next navigation,
-      // but let's check the user from the auth context
-      router.push('/');
-      router.refresh();
+      if (result.requiresExamSelection || !result.dashboardPath) {
+        setIsLoading(false);
+        setShowExamModal(true);
+      } else {
+        router.push(result.dashboardPath);
+        router.refresh();
+      }
     } else {
       setError(result.error || 'Login failed');
       setIsLoading(false);
@@ -116,6 +121,18 @@ export default function LoginPage() {
 
       {showForgotModal && (
         <ForgotPasswordModal onClose={() => setShowForgotModal(false)} />
+      )}
+
+      {showExamModal && (
+        <ExamSelectionModal
+          title="Choose Your Target Examination"
+          subtitle="Welcome back to Abhyas! Select your target examination to unlock your dedicated dashboard. Switching examinations later is restricted to administrators."
+          onSelected={(_code, dashboardPath) => {
+            setShowExamModal(false);
+            router.push(dashboardPath);
+            router.refresh();
+          }}
+        />
       )}
 
       <style jsx>{`

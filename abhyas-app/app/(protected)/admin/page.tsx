@@ -5,11 +5,12 @@ import AdminForm from '@/components/admin/AdminForm';
 import AdminTestManager from '@/components/admin/AdminTestManager';
 import AdminQuizManager from '@/components/admin/AdminQuizManager';
 import AdminStreakManager from '@/components/admin/AdminStreakManager';
+import AdminGateDailyManager from '@/components/admin/AdminGateDailyManager';
 import UserApprovals from '@/components/profile/UserApprovals';
 import UserDatabase from '@/components/admin/UserDatabase';
 
 export default function AdminPage() {
-  const [activeTab, setActiveTab] = useState<'manage-tests' | 'tests' | 'quiz' | 'streak' | 'users' | 'database'>('manage-tests');
+  const [activeTab, setActiveTab] = useState<'manage-tests' | 'tests' | 'quiz' | 'streak' | 'gate-daily' | 'users' | 'database'>('manage-tests');
 
   return (
     <div className="container page-wrapper">
@@ -45,7 +46,13 @@ export default function AdminPage() {
           className={`tab-btn ${activeTab === 'streak' ? 'active' : ''}`}
           onClick={() => setActiveTab('streak')}
         >
-          🔥 Daily Streak
+          🔥 TRE Streak
+        </button>
+        <button 
+          className={`tab-btn ${activeTab === 'gate-daily' ? 'active' : ''}`}
+          onClick={() => setActiveTab('gate-daily')}
+        >
+          💻 GATE Daily Quiz
         </button>
         <button 
           className={`tab-btn ${activeTab === 'users' ? 'active' : ''}`}
@@ -65,6 +72,7 @@ export default function AdminPage() {
       {activeTab === 'tests' && <AdminForm />}
       {activeTab === 'quiz' && <AdminQuizManager />}
       {activeTab === 'streak' && <AdminStreakManager />}
+      {activeTab === 'gate-daily' && <AdminGateDailyManager />}
       {activeTab === 'users' && <UserApprovals />}
       {activeTab === 'database' && <UserDatabase />}
 

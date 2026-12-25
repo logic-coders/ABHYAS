@@ -2,9 +2,12 @@
 
 import Link from 'next/link';
 import { useAuth } from '@/lib/context/auth-context';
+import { EXAM_META, getExamDashboardPath } from '@/lib/types';
 
 export default function HeroSection() {
   const { user } = useAuth();
+  const dashboardHref = user?.selectedExam ? getExamDashboardPath(user.selectedExam) : '/select-exam';
+  const examLabel = user?.selectedExam ? `${EXAM_META[user.selectedExam].icon} Enter ${user.selectedExam} Dashboard` : 'Select Target Exam';
 
   return (
     <section className="funky-hero">
@@ -37,8 +40,8 @@ export default function HeroSection() {
                 <p className="pass-subtitle" style={{ fontStyle: 'italic', marginBottom: '1.5rem', lineHeight: '1.5' }}>
                   &ldquo;Success is the sum of small efforts, repeated day in and day out.&rdquo;
                 </p>
-                <Link href="/tests" className="btn btn-primary btn-lg pass-btn">
-                  <span>Enter Exam Arena</span>
+                <Link href={dashboardHref} className="btn btn-primary btn-lg pass-btn">
+                  <span>{examLabel}</span>
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M5 12h14"></path>
                     <path d="m12 5 7 7-7 7"></path>
