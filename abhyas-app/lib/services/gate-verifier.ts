@@ -1,7 +1,12 @@
 import { safeJsonParse } from '@/lib/services/gemini';
 import { CandidateGateQuestion } from '@/lib/services/question-dedup';
 
-const VERIFY_MODELS = ['gemini-2.5-flash', 'gemini-flash-lite-latest'];
+const VERIFY_MODELS = [
+  'gemini-3-flash-preview',
+  'gemini-3.1-flash-lite',
+  'gemini-flash-lite-latest',
+  'gemini-2.5-flash',
+];
 
 async function callGeminiVerify(prompt: string): Promise<string> {
   const key = process.env.GEMINI_API_KEY;
@@ -30,13 +35,15 @@ async function callGeminiVerify(prompt: string): Promise<string> {
 
         if (res.status === 429 || res.status === 503) {
           lastErr = new Error(`${model} HTTP ${res.status}`);
-          if (attempt === 1) {
-            await new Promise((r) => setTimeout(r, 1500));
-            continue;
-          }
+          const delayMs = attempt === 1 ? 1500 + Math.floor(Math.random() * 800) : 3500 + Math.floor(Math.random() * 1000);
+          await new Promise((r) => setTimeout(r, delayMs));
+          if (attempt === 1) continue;
           break;
         }
-        if (!res.ok) throw new Error(`${model} HTTP ${res.status}`);
+        if (!res.ok) {
+          lastErr = new Error(`${model} HTTP ${res.status}`);
+          break;
+        }
         const data = await res.json();
         const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
         if (!text) throw new Error(`${model} empty response`);

@@ -521,9 +521,14 @@ export default function ProfileView({ user, examSummaries }: ProfileViewProps) {
         }
 
         @media (max-width: 640px) {
+          .profile-card { padding: 1.25rem 1rem; }
+          .profile-header-section { gap: 0.85rem; margin-bottom: 1.25rem; }
+          .avatar-circle { width: 50px; height: 50px; font-size: 1.4rem; }
+          .profile-title { font-size: 1.2rem; }
           .exam-switch-grid {
             grid-template-columns: 1fr;
           }
+          .switch-stats { gap: 0.85rem; }
         }
       `}</style>
     </div>

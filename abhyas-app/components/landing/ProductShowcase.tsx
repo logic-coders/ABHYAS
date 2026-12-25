@@ -24,28 +24,27 @@ interface ShowcaseConfig {
 
 const SHOWCASE_BY_EXAM: Record<ExamCode, ShowcaseConfig> = {
   TRE: {
-    url: 'abhyas.app/exam/music-test-1',
-    badge: 'MUSIC',
-    badgeColor: '#2563eb',
-    title: 'Music Test - 1',
-    subtitle: '80 Questions • Standard Marking (+1.00, -0.25)',
+    url: 'abhyas.app/tre/quiz/daily-streak',
+    badge: 'TRE MUSIC',
+    badgeColor: '#8b5cf6',
+    title: 'TRE Daily Streak Quiz — Music',
+    subtitle: '80 Questions • 80 Mins Holistic Timer (Hindi + English)',
     questionPill: 'Question 1 of 80',
-    subjectName: 'Music',
+    subjectName: 'Music (Sangeet)',
     marksText: '+1.00',
-    negText: '-0.25',
-    lang: 'English',
+    negText: '0.00',
+    lang: 'HI + EN',
     timer: '01:19:54',
-    questionText: 'In the word \u2018Naad\u2019 the meaning of the letter \u2018Na\u2019 is :-',
+    questionText: 'In the word \u2018Naad\u2019, what does the letter \u2018Na\u2019 signify? / \u2018\u0928\u093e\u0926\u2019 \u0936\u092c\u094d\u0926 \u092e\u0947\u0902 \u2018\u0928\u2019 \u0915\u093e \u0915\u094d\u092f\u093e \u0905\u0930\u094d\u0925 \u0939\u0948?',
     options: [
-      { label: 'A', text: 'Prana Vayu', selected: true },
-      { label: 'B', text: 'Agni Shakti' },
-      { label: 'C', text: 'Omkar' },
-      { label: 'D', text: 'More than one of the above' },
-      { label: 'E', text: 'None of the above' },
+      { label: 'A', text: 'Prana Vayu / \u092a\u094d\u0930\u093e\u0923 \u0935\u093e\u092f\u0941', selected: true },
+      { label: 'B', text: 'Agni Shakti / \u0905\u0917\u094d\u0928\u093f \u0936\u0915\u094d\u0924\u093f' },
+      { label: 'C', text: 'Omkar / \u0913\u0902\u0915\u093e\u0930' },
+      { label: 'D', text: 'Dhwani Tarang / \u0927\u094d\u0935\u0928\u093f \u0924\u0930\u0902\u0917' },
     ],
     notVisitedCount: 78,
     paletteLabel: 'All 80 Questions',
-    finishLabel: 'Finish & View Scoreboard',
+    finishLabel: 'Submit Quiz',
   },
   GATE: {
     url: 'abhyas.app/gate/quiz/daily-streak',
@@ -776,6 +775,59 @@ export default function ProductShowcase() {
           }
           .preview-sub-title, .preview-cbt-badge {
             display: none;
+          }
+        }
+
+        @media (max-width: 640px) {
+          .showcase-section {
+            margin: 2rem 0;
+          }
+          .showcase-title {
+            font-size: 1.4rem;
+          }
+          .showcase-desc {
+            font-size: 0.86rem;
+          }
+          .browser-header {
+            padding: 0.5rem 0.75rem;
+            gap: 0.65rem;
+          }
+          .browser-url {
+            font-size: 0.7rem;
+            padding: 0.2rem 0.6rem;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            min-width: 0;
+          }
+          .preview-exam-wrapper {
+            padding: 0.85rem;
+          }
+          .preview-q-card {
+            padding: 1rem 0.85rem;
+          }
+          .q-question-text {
+            font-size: 0.94rem;
+          }
+          .q-option-item {
+            padding: 0.65rem 0.75rem;
+            font-size: 0.84rem;
+          }
+          .preview-bottom-bar {
+            flex-direction: column;
+            align-items: stretch;
+          }
+          .bar-left, .bar-right {
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.45rem;
+          }
+          .preview-btn {
+            width: 100%;
+            text-align: center;
+            padding: 0.52rem 0.45rem;
+            font-size: 0.74rem;
           }
         }
       `}</style>

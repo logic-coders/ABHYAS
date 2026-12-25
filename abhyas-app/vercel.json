@@ -1,0 +1,33 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "app/api/schedules/daily-gate/route.ts": {
+      "maxDuration": 300,
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ]
+    },
+    "app/api/schedules/daily-tre/route.ts": {
+      "maxDuration": 300,
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ]
+    }
+  },
+  "schedules": {
+    "daily-quiz-gate": {
+      "schedule": "0 5 * * *",
+      "timezone": "Asia/Kolkata",
+      "function": "api/schedules/daily-gate"
+    },
+    "daily-quiz-tre": {
+      "schedule": "0 5 * * *",
+      "timezone": "Asia/Kolkata",
+      "function": "api/schedules/daily-tre"
+    }
+  }
+}

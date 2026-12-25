@@ -10,12 +10,15 @@ const QuestionSchema = new mongoose.Schema({
   difficulty: { type: String, enum: ['easy', 'medium', 'hard'], required: true, default: 'medium' },
   text: { type: String, required: true },
   options: [{ type: String }], // 4 options for MCQ, empty for NAT
+  textHi: { type: String, default: '' },
+  optionsHi: [{ type: String }],
   correctAnswer: { type: String, required: true }, // 'A'|'B'|'C'|'D' for MCQ, numeric string for NAT
   natRange: {
     min: { type: Number },
     max: { type: Number },
   },
   explanation: { type: String, required: true },
+  explanationHi: { type: String, default: '' },
   fingerprint: { type: String, required: true }, // Normalized exact-match key
   numericSkeleton: { type: String, default: '' }, // Numbers replaced with '#' to catch templated clones
   tokens: [{ type: String }], // Stopword-free normalized tokens for fast lexical similarity

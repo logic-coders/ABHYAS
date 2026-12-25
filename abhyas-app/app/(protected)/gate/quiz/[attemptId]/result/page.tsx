@@ -384,8 +384,37 @@ export default function GateQuizResultPage() {
         .qd-exp { padding: 0.85rem 1rem; border-radius: var(--radius-sm); background: rgba(16, 185, 129, 0.08); border-left: 3px solid #10b981; font-size: 0.88rem; line-height: 1.55; }
         .qd-exp p { margin-top: 0.35rem; white-space: pre-wrap; }
         @media (max-width: 640px) {
+          .hero-score {
+            padding: 1.25rem;
+            flex-direction: column;
+            text-align: center;
+            gap: 1.25rem;
+          }
+          .mini-stats {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 0.4rem;
+            width: 100%;
+          }
+          .ms {
+            min-width: 0;
+            padding: 0.45rem 0.25rem;
+          }
+          .ms strong { font-size: 1.05rem; }
+          .ms span { font-size: 0.58rem; }
+          .type-row { justify-content: center; }
+          .subj-panel { padding: 1.1rem; }
+          .sbar-top { flex-wrap: wrap; gap: 0.35rem; }
+          .sbar-name { white-space: normal; }
+          .q-summary {
+            flex-wrap: wrap;
+            gap: 0.4rem;
+            padding: 0.75rem 0.8rem;
+          }
           .qs-text { display: none; }
-          .qs-ans { margin-left: auto; }
+          .qs-ans { margin-left: auto; font-size: 0.72rem; }
+          .q-detail { padding: 0.9rem 0.8rem; }
+          .qd-opt { flex-wrap: wrap; }
         }
       `}</style>
     </div>

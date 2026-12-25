@@ -32,14 +32,16 @@ export const EXAM_META: Record<ExamCode, ExamMeta> = {
     name: 'TRE',
     fullName: 'BPSC TRE & STET',
     tagline: 'Teacher Recruitment Examination',
-    description: 'Bilingual subject practice tests, previous year papers, and 20-question daily streak quizzes.',
+    description: 'Bilingual (Hindi & English) 80-question, 80-minute daily streak exams alternating between Music and General subjects, plus historical practice.',
     icon: '🏫',
     accentColor: '#8b5cf6',
     status: 'ACTIVE',
     dashboardPath: '/tre/dashboard',
     dailyQuizConfig: {
-      questionCount: 20,
-      durationMinutes: 20,
+      questionCount: 80,
+      durationMinutes: 80,
+      mcqCount: 80,
+      natCount: 0,
     },
   },
   GATE: {
@@ -491,3 +493,145 @@ export const GATE_TOTAL_DAILY_QUESTIONS = 80;
 export const GATE_DAILY_DURATION_MINUTES = 80;
 export const GATE_TOTAL_DAILY_NAT = 16;
 export const GATE_TOTAL_DAILY_MCQ = 64;
+
+/* ─── BPSC TRE & STET Definition (80 Qs / 80 Mins Holistic, Bilingual Hindi + English) ─── */
+
+export type TreDayType = 'MUSIC' | 'GENERAL';
+
+export interface TreSubjectDefinition {
+  code: string;
+  name: string;
+  shortName: string;
+  icon: string;
+  color: string;
+  order: number;
+  generalDayCount: number; // Counts on alternate 'GENERAL' day — must sum to 80
+  description: string;
+  topics: string[];
+}
+
+/**
+ * Music day: 80 Music questions (bilingual Hindi + English).
+ * General (alternate) day: 15+15+10+10+10+10+10 = 80 questions (bilingual Hindi + English).
+ */
+export const TRE_SUBJECTS: TreSubjectDefinition[] = [
+  {
+    code: 'MUSIC',
+    name: 'Music (Sangeet)',
+    shortName: 'Music',
+    icon: '🎵',
+    color: '#a855f7',
+    order: 1,
+    generalDayCount: 0,
+    description: 'Hindustani & Carnatic music theory, ragas, talas, swaras, shruti, gharanas, instruments, composers, and music history.',
+    topics: [
+      'Naad, Shruti, Swara, Saptak, Alankar, and Thaat (10 Thaats of Bhatkhande)',
+      'Raga lakshana: Vadi, Samvadi, Anuvadi, Vivadi, Pakad, Aroha-Avaroha, Time theory (Purvanga/Uttaranga)',
+      'Tala system: Matra, Vibhag, Sam, Tali, Khali, Avartan, Laya, Layakari (Dwigun, Tigun, Chaugun)',
+      'Major Talas: Teental, Ektaal, Chautaal, Jhaptal, Rupak, Dadra, Keherwa, Dhamar, Tilwada, Sultaal',
+      'Musical forms: Dhrupad, Dhamar, Khayal, Thumri, Tappa, Tarana, Bhajan, Ghazal, Dadra, Folk music of Bihar/India',
+      'Gharanas & Masters: Gwalior, Agra, Kirana, Patiala, Jaipur-Atrauli, Banaras, Delhi, Maihar',
+      'Grantha & Scholars: Natyashastra (Bharata), Brihaddeshi (Matanga), Sangeet Ratnakara (Sharangadeva), Sangeet Parijat (Ahobal), Bhatkhande, Vishnu Digambar Paluskar',
+      'Instruments & classification (Tat, Sushir, Avanaddha, Ghana), notation systems (Bhatkhande & Paluskar), Carnatic basics',
+    ],
+  },
+  {
+    code: 'MATH',
+    name: 'Math',
+    shortName: 'Math',
+    icon: '📐',
+    color: '#3b82f6',
+    order: 2,
+    generalDayCount: 15,
+    description: 'Arithmetic, algebra, geometry, mensuration, trigonometry, statistics, and elementary number theory.',
+    topics: ['Number system, HCF/LCM, simplification', 'Percentage, profit/loss, SI/CI, ratio & proportion', 'Time-work, speed-distance, average', 'Linear & quadratic equations, AP/GP', 'Geometry, mensuration, trigonometry, probability & stats'],
+  },
+  {
+    code: 'HIST',
+    name: 'Modern History',
+    shortName: 'Modern Hist.',
+    icon: '📜',
+    color: '#f59e0b',
+    order: 3,
+    generalDayCount: 15,
+    description: 'Indian freedom struggle, British expansion, socio-religious reforms, constitutional acts, and Bihar in the national movement.',
+    topics: ['1857 Revolt & aftermath', 'Socio-religious reform movements', 'INC foundation, Moderates & Extremists', 'Gandhian era: Champaran, Non-Cooperation, Civil Disobedience, Quit India', 'Revolutionary movements, Constitutional Acts (1909/1919/1935), Independence & Bihar leaders'],
+  },
+  {
+    code: 'IND_GEO',
+    name: 'Indian Geography',
+    shortName: 'India Geo.',
+    icon: '🗺️',
+    color: '#059669',
+    order: 4,
+    generalDayCount: 10,
+    description: 'Physiography, drainage, monsoon climate, soils, vegetation, agriculture, minerals, and Bihar geography.',
+    topics: ['Physical divisions: Himalayas, Plains, Peninsular Plateau, Coasts, Islands', 'River systems (Himalayan & Peninsular)', 'Indian monsoon, soils, national parks & biosphere reserves', 'Agriculture, minerals, industries & transport', 'Geography of Bihar: rivers, districts, soils, crops, forests'],
+  },
+  {
+    code: 'GLO_GEO',
+    name: 'Global Geography',
+    shortName: 'World Geo.',
+    icon: '🌐',
+    color: '#0891b2',
+    order: 5,
+    generalDayCount: 10,
+    description: 'Earth structure, atmosphere, ocean currents, continents, straits, deserts, mountains, and world resources.',
+    topics: ['Latitudes, longitudes, earth movements, seasons', 'Atmosphere layers, winds, cyclones, pressure belts', 'Ocean currents, salinity, straits & canals', 'Major mountains, plateaus, deserts, grasslands & lakes', 'World minerals, agriculture & climate zones'],
+  },
+  {
+    code: 'SCI',
+    name: 'Science',
+    shortName: 'Science',
+    icon: '🔬',
+    color: '#06b6d4',
+    order: 6,
+    generalDayCount: 10,
+    description: 'Physics, Chemistry, and Biology essentials at BPSC TRE General Studies level.',
+    topics: ['Physics: motion, force, optics, sound, electricity, magnetism, SI units', 'Chemistry: atoms, periodic table, acids-bases-salts, metals, everyday chemistry', 'Biology: cell, human organ systems, nutrition, vitamins, diseases, ecology & plants'],
+  },
+  {
+    code: 'ENG',
+    name: 'English',
+    shortName: 'English',
+    icon: '📖',
+    color: '#ec4899',
+    order: 7,
+    generalDayCount: 10,
+    description: 'Grammar, vocabulary, sentence correction, idioms, active-passive voice, narration, and comprehension.',
+    topics: ['Parts of speech, articles, prepositions, subject-verb agreement', 'Tenses, modals, active/passive voice, direct/indirect speech', 'Synonyms, antonyms, one-word substitution, idioms & phrases', 'Error spotting, sentence improvement & spelling'],
+  },
+  {
+    code: 'HIN',
+    name: 'Hindi',
+    shortName: 'Hindi',
+    icon: '✍️',
+    color: '#f97316',
+    order: 8,
+    generalDayCount: 10,
+    description: 'Hindi vyakaran (grammar), sandhi, samas, ras, chhand, alankar, muhavare, and vocabulary.',
+    topics: ['वर्णमाला, संधि, समास, उपसर्ग एवं प्रत्यय', 'संज्ञा, सर्वनाम, विशेषण, क्रिया, काल एवं वाक्य शुद्धि', 'पर्यायवाची, विलोम, अनेकार्थी एवं वाक्यांश के लिए एक शब्द', 'मुहावरे, लोकोक्तियाँ, रस, छंद एवं अलंकार'],
+  },
+];
+
+export const TRE_SUBJECT_BY_CODE: Record<string, TreSubjectDefinition> = Object.fromEntries(
+  TRE_SUBJECTS.map((s) => [s.code, s])
+);
+
+export const TRE_TOTAL_DAILY_QUESTIONS = 80;
+export const TRE_DAILY_DURATION_MINUTES = 80;
+
+/**
+ * Deterministic alternate-day rotation anchored to 2026-12-25 (MUSIC day):
+ * - 2026-12-25 -> MUSIC (80 Music Qs, bilingual Hindi + English)
+ * - 2026-12-26 -> GENERAL (80 Qs across Math, Modern History, Indian Geo, Global Geo, Science, English, Hindi)
+ * Alternates every single calendar day thereafter.
+ */
+export function getTreDayMode(dateStr: string): TreDayType {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
+  if (!m) return 'MUSIC';
+  const targetMs = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  const anchorMs = Date.UTC(2026, 11, 25); // 2026-12-25 IST
+  const diffDays = Math.floor((targetMs - anchorMs) / 86400000);
+  return Math.abs(diffDays) % 2 === 0 ? 'MUSIC' : 'GENERAL';
+}

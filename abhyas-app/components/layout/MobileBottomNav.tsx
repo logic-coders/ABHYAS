@@ -11,11 +11,14 @@ export default function MobileBottomNav() {
 
   const isGateQuizAttempt =
     pathname?.startsWith('/gate/quiz/') && pathname !== '/gate/quiz' && !pathname.endsWith('/result');
+  const isTreQuizAttempt =
+    pathname?.startsWith('/tre/quiz/') && pathname !== '/tre/quiz' && !pathname.endsWith('/result');
 
   if (
     pathname?.startsWith('/exam') ||
     (pathname?.startsWith('/quiz/') && pathname !== '/quiz') ||
-    isGateQuizAttempt
+    isGateQuizAttempt ||
+    isTreQuizAttempt
   ) {
     return null;
   }
@@ -33,17 +36,20 @@ export default function MobileBottomNav() {
         { href: '/gate/dashboard', label: 'Dashboard', active: pathname === '/gate/dashboard', icon: '🏠' },
         { href: '/gate/practice', label: 'Practice', active: pathname?.startsWith('/gate/practice'), icon: '🎯' },
         { href: '/gate/quiz', label: 'Quiz', active: pathname?.startsWith('/gate/quiz'), icon: '🔥' },
+        ...(user.role === 'admin'
+          ? [{ href: '/admin', label: 'Admin', active: pathname?.startsWith('/admin'), icon: '⚙️' }]
+          : []),
         { href: '/profile', label: 'Profile', active: pathname === '/profile', icon: '👤' },
       ]
     : activeExam === 'TRE'
     ? [
         { href: '/tre/dashboard', label: 'Dashboard', active: pathname === '/tre/dashboard', icon: '🏠' },
-        { href: '/tests', label: 'Practice', active: pathname === '/tests', icon: '📝' },
-        { href: '/prev-year', label: 'Prev Year', active: pathname === '/prev-year', icon: '📜' },
-        { href: '/quiz', label: 'Quiz', active: pathname?.startsWith('/quiz'), icon: '🔥' },
-        user.role === 'admin'
-          ? { href: '/admin', label: 'Admin', active: pathname?.startsWith('/admin'), icon: '⚙️' }
-          : { href: '/test-history', label: 'History', active: pathname === '/test-history', icon: '📊' },
+        { href: '/tre/practice', label: 'Practice', active: pathname?.startsWith('/tre/practice'), icon: '🎯' },
+        { href: '/tre/quiz', label: 'Quiz', active: pathname?.startsWith('/tre/quiz'), icon: '🔥' },
+        ...(user.role === 'admin'
+          ? [{ href: '/admin', label: 'Admin', active: pathname?.startsWith('/admin'), icon: '⚙️' }]
+          : []),
+        { href: '/profile', label: 'Profile', active: pathname === '/profile', icon: '👤' },
       ]
     : activeExam
     ? [
@@ -118,10 +124,18 @@ export default function MobileBottomNav() {
             align-items: center;
             text-decoration: none;
             color: var(--text-muted);
-            font-size: 0.65rem;
+            font-size: 0.62rem;
             font-weight: 700;
             gap: 0.12rem;
-            padding: 0.15rem 0;
+            padding: 0.15rem 0.1rem;
+            max-width: 100%;
+          }
+
+          .nav-link span {
+            max-width: 100%;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
           }
 
           .icon-wrapper {

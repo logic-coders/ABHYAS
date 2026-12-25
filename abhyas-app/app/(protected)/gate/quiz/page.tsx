@@ -378,7 +378,7 @@ export default function GateDailyQuizPage() {
           border-radius: var(--radius-xl);
           padding: 2rem 2.25rem;
           margin: 0 auto 1.5rem auto;
-          max-width: 960px;
+          max-width: 1000px;
           display: flex;
           align-items: stretch;
           justify-content: space-between;
@@ -559,6 +559,7 @@ export default function GateDailyQuizPage() {
         }
 
         .streak-right {
+          flex: 0 0 356px;
           display: flex;
           align-items: center;
           justify-content: center;
@@ -567,11 +568,13 @@ export default function GateDailyQuizPage() {
         }
 
         .mini-cal-container {
+          width: 100%;
           background: var(--bg-card);
           border: 1px solid var(--border-medium);
           border-radius: var(--radius-md);
           padding: 1.25rem;
           box-shadow: var(--shadow-sm);
+          box-sizing: border-box;
         }
 
         .practice-pointer {
@@ -587,24 +590,75 @@ export default function GateDailyQuizPage() {
         }
 
         @media (max-width: 768px) {
+          .arena-header {
+            margin-top: 1.5rem;
+          }
+          .arena-title {
+            font-size: 1.55rem;
+          }
+          .arena-desc {
+            font-size: 0.88rem;
+            margin-bottom: 1.25rem;
+          }
           .daily-streak-banner {
             flex-direction: column;
             text-align: center;
-            padding: 1.5rem;
+            padding: 1.25rem 1rem;
+            gap: 1.35rem;
+            width: 100%;
+            box-sizing: border-box;
+          }
+          .streak-left {
+            min-width: 0;
+            width: 100%;
           }
           .streak-tag-row,
-          .streak-stats-row,
           .cta-row {
+            justify-content: center;
+            width: 100%;
+          }
+          .streak-title {
+            font-size: 1.2rem;
+          }
+          .streak-stats-row {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 0.5rem;
+            width: 100%;
+          }
+          .streak-stat {
+            min-width: 0;
+            padding: 0.55rem 0.35rem;
+          }
+          .stat-num {
+            font-size: 1.2rem;
+          }
+          .stat-label-small {
+            font-size: 0.58rem;
+          }
+          :global(.btn-streak-cta),
+          .cta-row :global(.btn) {
+            width: 100%;
             justify-content: center;
           }
           .notice-block {
             align-items: center;
+            width: 100%;
           }
           .streak-right {
+            flex: 1 1 auto;
+            min-width: 0;
             border-left: none;
             border-top: 1px solid var(--border-subtle);
             padding-left: 0;
-            padding-top: 1.5rem;
+            padding-top: 1.25rem;
+            width: 100%;
+          }
+          .mini-cal-container {
+            width: 100%;
+            max-width: 340px;
+            padding: 0.95rem;
+            box-sizing: border-box;
           }
         }
       `}</style>

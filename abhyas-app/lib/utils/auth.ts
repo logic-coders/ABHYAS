@@ -108,7 +108,7 @@ export async function getCurrentUser(request: NextRequest): Promise<SafeUser | n
 export function toSafeUser(user: User): SafeUser {
   const isAdmin = isAdminEmail(user.email);
   const role = isAdmin ? 'admin' : (user.role || 'user');
-  const accountStatus = isAdmin ? 'APPROVED' : (user.accountStatus || 'PENDING');
+  const accountStatus = isAdmin ? 'APPROVED' : (user.accountStatus || 'APPROVED');
   return {
     id: user.id,
     name: user.name,

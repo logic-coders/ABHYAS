@@ -86,6 +86,13 @@ export async function GET(
       })
       .filter(Boolean);
 
+    if (orderedQuestions.length === 0) {
+      return NextResponse.json(
+        { error: 'This quiz attempt refers to an older replaced quiz. Please return to Daily Quiz and start a fresh attempt.' },
+        { status: 410 }
+      );
+    }
+
     const draftAnswers: Record<string, string> =
       attempt.draftAnswers instanceof Map
         ? Object.fromEntries(attempt.draftAnswers)

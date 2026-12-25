@@ -8,6 +8,7 @@ const DailyQuizSchema = new mongoose.Schema({
   description: { type: String, default: '' },
   totalQuestions: { type: Number, required: true },
   durationMinutes: { type: Number, required: true },
+  dayType: { type: String, default: null }, // e.g. 'MUSIC' | 'GENERAL' for TRE alternate-day quizzes
   status: {
     type: String,
     enum: ['GENERATING', 'PUBLISHED', 'FAILED'],
@@ -30,6 +31,8 @@ const DailyQuizSchema = new mongoose.Schema({
     invalidRejected: { type: Number, default: 0 },
     replacementsGenerated: { type: Number, default: 0 },
     embeddingDedupActive: { type: Boolean, default: false },
+    twoPassVerifiedCount: { type: Number, default: 0 },
+    pass2FixesApplied: { type: Number, default: 0 },
     provider: { type: String },
   },
   createdAt: { type: String, required: true },

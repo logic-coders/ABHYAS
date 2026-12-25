@@ -1026,15 +1026,111 @@ export default function GateExamAttemptPage() {
         @media (max-width: 980px) {
           .cbt-body {
             grid-template-columns: 1fr;
+            padding-bottom: 5.5rem;
           }
           .cbt-palette {
             display: none;
           }
           .mobile-palette-fab {
             display: block;
+            bottom: 0.9rem;
+            right: 0.9rem;
+            font-size: 0.82rem;
+            padding: 0.65rem 1rem;
           }
           .cbt-sub {
             display: none;
+          }
+        }
+
+        @media (max-width: 600px) {
+          .cbt-topbar-inner {
+            padding: 0 0.75rem;
+            gap: 0.5rem;
+          }
+          .cbt-brand {
+            gap: 0.45rem;
+            flex: 1;
+          }
+          .cbt-badge {
+            font-size: 0.62rem;
+            padding: 0.2rem 0.45rem;
+          }
+          .cbt-title {
+            font-size: 0.84rem;
+            max-width: 140px;
+          }
+          .cbt-top-right {
+            gap: 0.4rem;
+            flex-shrink: 0;
+          }
+          .cbt-timer {
+            padding: 0.22rem 0.55rem;
+          }
+          .t-digits {
+            font-size: 1rem;
+          }
+          .q-card {
+            padding: 1.1rem 0.95rem;
+          }
+          .q-text {
+            font-size: 0.98rem;
+            line-height: 1.55;
+            margin-bottom: 1.15rem;
+          }
+          .mcq-opt {
+            padding: 0.75rem 0.85rem;
+            font-size: 0.9rem;
+          }
+          .nat-input-row {
+            flex-direction: column;
+          }
+          .nat-input {
+            max-width: 100%;
+          }
+          .nat-keypad {
+            grid-template-columns: repeat(3, 1fr);
+          }
+          .q-action-bar {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 0.6rem;
+          }
+          .q-actions-left,
+          .q-actions-right {
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.5rem;
+          }
+          .q-actions-left > button,
+          .q-actions-right > button {
+            width: 100%;
+            justify-content: center;
+            text-align: center;
+            font-size: 0.8rem;
+            padding: 0.6rem 0.5rem;
+          }
+          .mobile-drawer .palette-grid {
+            grid-template-columns: repeat(5, 1fr);
+            gap: 0.45rem;
+          }
+          .mobile-drawer .p-bubble {
+            font-size: 0.82rem;
+          }
+          .confirm-card {
+            padding: 1.25rem;
+          }
+          .confirm-stats {
+            gap: 0.45rem;
+          }
+          .confirm-actions {
+            flex-direction: column-reverse;
+            width: 100%;
+          }
+          .confirm-actions > button {
+            width: 100%;
+            justify-content: center;
           }
         }
       `}</style>

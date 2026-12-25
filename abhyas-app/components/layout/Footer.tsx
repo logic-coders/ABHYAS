@@ -11,7 +11,8 @@ export default function Footer() {
   if (
     pathname?.startsWith('/exam') ||
     pathname?.startsWith('/quiz') ||
-    (pathname?.startsWith('/gate/quiz/') && pathname !== '/gate/quiz')
+    (pathname?.startsWith('/gate/quiz/') && pathname !== '/gate/quiz') ||
+    (pathname?.startsWith('/tre/quiz/') && pathname !== '/tre/quiz')
   ) {
     return null;
   }

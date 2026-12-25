@@ -68,7 +68,7 @@ export async function POST(request: Request) {
       email: normalizedEmail,
       passwordHash,
       role: isAdmin ? 'admin' : 'user',
-      accountStatus: isAdmin ? 'APPROVED' : 'PENDING',
+      accountStatus: 'APPROVED',
       createdAt: new Date().toISOString(),
       selectedExam: normalizedExam,
     };
@@ -77,30 +77,18 @@ export async function POST(request: Request) {
     await setCandidateExamSelection(user.id, normalizedExam);
 
     const safeUser = toSafeUser(user);
-
-    // If admin email, auto-login immediately
-    if (isAdmin) {
-      const token = await createToken(safeUser);
-      const response = NextResponse.json(
-        {
-          message: 'Registration successful. Admin account active.',
-          user: safeUser,
-          dashboardPath: getExamDashboardPath(normalizedExam),
-        },
-        { status: 201 }
-      );
-      setAuthCookie(response, token);
-      return response;
-    }
-
-    return NextResponse.json(
+    const token = await createToken(safeUser);
+    const dashboardPath = getExamDashboardPath(normalizedExam);
+    const response = NextResponse.json(
       {
-        message: 'Registration successful. Account pending admin approval.',
+        message: 'Registration successful! Welcome to Abhyas.',
         user: safeUser,
-        dashboardPath: getExamDashboardPath(normalizedExam),
+        dashboardPath,
       },
       { status: 201 }
     );
+    setAuthCookie(response, token);
+    return response;
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Registration failed';
     console.error('Registration error:', message);

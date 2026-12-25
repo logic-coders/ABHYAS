@@ -209,37 +209,40 @@ export default function MiniStreakCalendar({
 
       <style jsx>{`
         .mini-cal {
-          min-width: 235px;
-          max-width: 275px;
+          width: 288px;
+          max-width: 100%;
+          margin: 0 auto;
         }
 
         .mini-cal-header {
           display: flex;
           justify-content: space-between;
           align-items: center;
-          margin-bottom: 0.65rem;
-          gap: 0.5rem;
+          margin-bottom: 0.85rem;
+          gap: 0.65rem;
         }
 
         .mini-cal-nav-group {
           display: flex;
           align-items: center;
-          gap: 0.35rem;
+          gap: 0.45rem;
+          min-width: 0;
         }
 
         .cal-nav-btn {
-          width: 22px;
-          height: 22px;
-          border-radius: 6px;
+          width: 26px;
+          height: 26px;
+          border-radius: 7px;
           border: 1px solid var(--border-subtle);
           background: var(--bg-glass);
           color: var(--text-primary);
-          font-size: 0.9rem;
+          font-size: 1rem;
           line-height: 1;
           display: inline-flex;
           align-items: center;
           justify-content: center;
           cursor: pointer;
+          flex-shrink: 0;
         }
 
         .cal-nav-btn:disabled {
@@ -248,30 +251,32 @@ export default function MiniStreakCalendar({
         }
 
         .mini-cal-month {
-          font-size: 0.84rem;
+          font-size: 0.92rem;
           font-weight: 800;
           color: var(--text-primary);
+          white-space: nowrap;
         }
 
         .mini-cal-day-count {
-          font-size: 0.7rem;
+          font-size: 0.74rem;
           font-weight: 700;
           color: var(--text-muted);
+          white-space: nowrap;
         }
 
         .mini-cal-grid {
           display: grid;
           grid-template-columns: repeat(7, 1fr);
-          gap: 3px;
+          gap: 5px;
         }
 
         .weekday-row {
-          margin-bottom: 2px;
+          margin-bottom: 4px;
         }
 
         .mini-wd {
           text-align: center;
-          font-size: 0.62rem;
+          font-size: 0.68rem;
           font-weight: 800;
           color: var(--text-muted);
           padding: 2px 0;
@@ -285,9 +290,9 @@ export default function MiniStreakCalendar({
           align-items: center;
           justify-content: center;
           aspect-ratio: 1;
-          border-radius: 6px;
+          border-radius: 8px;
           position: relative;
-          gap: 1px;
+          gap: 2px;
           border: 1.5px solid transparent;
           background: transparent;
           padding: 0;
@@ -318,7 +323,7 @@ export default function MiniStreakCalendar({
         }
 
         .mini-day-num {
-          font-size: 0.68rem;
+          font-size: 0.76rem;
           font-weight: 700;
           color: var(--text-secondary);
           line-height: 1;
@@ -332,7 +337,7 @@ export default function MiniStreakCalendar({
 
         .miss-dot {
           background: #ef4444;
-          opacity: 0.7;
+          opacity: 0.75;
         }
 
         .quiz-dot {
@@ -343,16 +348,16 @@ export default function MiniStreakCalendar({
           display: flex;
           align-items: center;
           justify-content: center;
-          width: 20px;
-          height: 20px;
+          width: 24px;
+          height: 24px;
           border-radius: 50%;
           border: 1.5px solid #3b82f6;
           color: #3b82f6;
         }
 
         .check-icon svg {
-          width: 12px;
-          height: 12px;
+          width: 13px;
+          height: 13px;
         }
 
         .mini-day.is-today {
@@ -396,6 +401,16 @@ export default function MiniStreakCalendar({
         .leg-done { background: #3b82f6; }
         .leg-quiz { background: #38bdf8; }
         .leg-miss { background: #ef4444; }
+
+        @media (max-width: 768px) {
+          .mini-cal {
+            width: 100%;
+            max-width: 304px;
+          }
+          .mini-cal-grid {
+            gap: 4px;
+          }
+        }
       `}</style>
     </div>
   );

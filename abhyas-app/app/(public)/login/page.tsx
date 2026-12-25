@@ -151,6 +151,15 @@ export default function LoginPage() {
           animation: scaleIn 0.4s ease;
         }
 
+        @media (max-width: 480px) {
+          .auth-page {
+            padding: 1rem;
+          }
+          .auth-card {
+            padding: 1.5rem 1.25rem;
+          }
+        }
+
         .auth-header {
           text-align: center;
           margin-bottom: 2rem;

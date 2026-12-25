@@ -48,9 +48,14 @@ export async function GET(request: NextRequest) {
         .lean() as any,
     ]);
 
-    const activeAttempt = attemptsForDate.find((a: any) => a.status === 'IN_PROGRESS') || null;
-    const latestCompletedAttempt =
-      attemptsForDate.find((a: any) => a.status === 'SUBMITTED' || a.status === 'AUTO_SUBMITTED') || null;
+    const activeAttempt = quiz
+      ? attemptsForDate.find((a: any) => a.status === 'IN_PROGRESS' && a.dailyQuizId === quiz.id) || null
+      : null;
+    const latestCompletedAttempt = quiz
+      ? attemptsForDate.find(
+          (a: any) => (a.status === 'SUBMITTED' || a.status === 'AUTO_SUBMITTED') && a.dailyQuizId === quiz.id
+        ) || null
+      : null;
 
     const availableDates: string[] = (publishedDatesDocs || [])
       .map((d: any) => d.quizDate)

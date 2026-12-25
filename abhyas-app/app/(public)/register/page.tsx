@@ -45,11 +45,11 @@ export default function RegisterPage() {
 
     if (result.success) {
       setShowSuccess(true);
-      const isAutoAdmin = result.user?.role === 'admin' && result.dashboardPath;
+      const dest = result.dashboardPath || '/select-exam';
       setTimeout(() => {
-        router.push(isAutoAdmin ? (result.dashboardPath as string) : '/login');
+        router.push(dest);
         router.refresh();
-      }, 1500);
+      }, 900);
     } else {
       setError(result.error || 'Registration failed');
       setIsLoading(false);
@@ -89,7 +89,7 @@ export default function RegisterPage() {
             animation: 'fadeInUp 0.3s ease',
             textAlign: 'center'
           }}>
-            ✅ You have successfully registered! Redirecting...
+            ✅ Account created! Entering your dashboard...
           </div>
         )}
 
@@ -207,6 +207,15 @@ export default function RegisterPage() {
           max-width: 420px;
           padding: 2.5rem;
           animation: scaleIn 0.4s ease;
+        }
+
+        @media (max-width: 480px) {
+          .auth-page {
+            padding: 1rem;
+          }
+          .auth-card {
+            padding: 1.5rem 1.25rem;
+          }
         }
 
         .auth-header {

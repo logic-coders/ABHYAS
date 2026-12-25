@@ -1,0 +1,308 @@
+import { safeJsonParse } from '@/lib/services/gemini';
+
+const VERIFY_MODELS = [
+  'gemini-3-flash-preview',
+  'gemini-3.1-flash-lite',
+  'gemini-flash-lite-latest',
+  'gemini-2.5-flash',
+];
+const THINKING_OUT_LOUD_RE = /\b(wait,|let's re-evaluate|hmm|actually wait|let me check|let's double check)\b/i;
+
+export interface CandidateTreQuestion {
+  subjectCode: string;
+  subjectName: string;
+  topic: string;
+  difficulty: 'easy' | 'medium' | 'hard';
+  text: string;
+  options: string[];
+  textHi: string;
+  optionsHi: string[];
+  correctAnswer: string;
+  explanation: string;
+  explanationHi: string;
+  provider?: string;
+  model?: string;
+  pass1Verified?: boolean;
+  pass2Verified?: boolean;
+  verificationNotes?: string;
+}
+
+async function callGeminiVerify(prompt: string): Promise<string> {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) throw new Error('GEMINI_API_KEY is not configured');
+
+  let lastErr: Error | null = null;
+  for (const model of VERIFY_MODELS) {
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            cache: 'no-store',
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: {
+                temperature: 0.1,
+                maxOutputTokens: 16384,
+                responseMimeType: 'application/json',
+              },
+            }),
+          }
+        );
+
+        if (res.status === 429 || res.status === 503) {
+          lastErr = new Error(`${model} HTTP ${res.status}`);
+          const delayMs = attempt === 1 ? 1500 + Math.floor(Math.random() * 800) : 3500 + Math.floor(Math.random() * 1000);
+          await new Promise((r) => setTimeout(r, delayMs));
+          if (attempt === 1) continue;
+          break;
+        }
+        if (!res.ok) {
+          lastErr = new Error(`${model} HTTP ${res.status}`);
+          break;
+        }
+        const data = await res.json();
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!text) throw new Error(`${model} empty response`);
+        return text.trim();
+      } catch (err: any) {
+        lastErr = err instanceof Error ? err : new Error(String(err));
+        if (attempt === 1) await new Promise((r) => setTimeout(r, 1200));
+      }
+    }
+  }
+  throw lastErr || new Error('TRE verification models failed');
+}
+
+function normalizeLetter(ans: string): string {
+  return String(ans || '').trim().toUpperCase().replace(/[^A-D]/g, '').slice(0, 1);
+}
+
+function sanitizeFourOptions(raw: any): string[] | null {
+  if (!Array.isArray(raw) || raw.length !== 4) return null;
+  const cleaned = raw.map((o: any, idx: number) => {
+    const body = String(o || '').trim().replace(/^[(\s]*[A-Da-d][).:\s]+\s*/, '').trim();
+    return body ? `${String.fromCharCode(65 + idx)}. ${body}` : '';
+  });
+  if (cleaned.some((o) => o.length < 3)) return null;
+  const uniqueBodies = new Set(cleaned.map((o) => o.slice(3).toLowerCase().trim()));
+  if (uniqueBodies.size < 4) return null;
+  return cleaned;
+}
+
+function hasTextArtifacts(s: string): boolean {
+  return /\\u[0-9a-fA-F]{4}/.test(s) || THINKING_OUT_LOUD_RE.test(s);
+}
+
+/**
+ * Mandatory 2-Pass Independent Verification Gate (EXACT parity with GATE CS/IT verifier):
+ *
+ * - Pass 1 (BLIND SOLVE — temperature 0.1, ZERO confirmation bias):
+ *   Solves every question from scratch WITHOUT seeing the proposed answer or explanation.
+ *   Rejects ambiguous/multi-answer items and any mismatch against the proposed answer key.
+ *
+ * - Pass 2 (PROOFREAD, BILINGUAL PARITY & EXPLANATION AUDIT cross-checked against Pass 1 work):
+ *   Checks English & Hindi grammar/typos/artifacts, verifies A/B/C/D option order matches across
+ *   both languages, checks every step in both explanations against verifiedAnswer + independentWork,
+ *   and re-validates any Pass-2 fixes before approving.
+ */
+export async function verifyTreQuestionsTwoPass(
+  candidates: CandidateTreQuestion[]
+): Promise<{
+  approved: CandidateTreQuestion[];
+  rejected: { question: CandidateTreQuestion; reason: string }[];
+  fixesApplied: number;
+}> {
+  if (candidates.length === 0) {
+    return { approved: [], rejected: [], fixesApplied: 0 };
+  }
+
+  const approved: CandidateTreQuestion[] = [];
+  const rejected: { question: CandidateTreQuestion; reason: string }[] = [];
+  let fixesApplied = 0;
+
+  const CHUNK_SIZE = 10; // Single Pass-1 + Pass-2 round-trip per 10-Q batch keeps 80-Q run well under 300s
+  for (let i = 0; i < candidates.length; i += CHUNK_SIZE) {
+    const chunk = candidates.slice(i, i + CHUNK_SIZE);
+
+    // ── PASS 1: Independent Blind Solve (NO proposed answer or explanation shown!) ──
+    const blindPayload = chunk.map((q, idx) => ({
+      idx,
+      subject: q.subjectName,
+      questionEn: q.text,
+      optionsEn: q.options,
+      questionHi: q.textHi,
+      optionsHi: q.optionsHi,
+    }));
+
+    const pass1Prompt = `You are an independent BPSC TRE & STET exam answer-key auditor.
+Solve EVERY MCQ below COMPLETELY FROM SCRATCH. Show concise factual verification / calculation in "work" before committing to "answer".
+Check ragas, thaats, vadi/samvadi, tala matras/vibhags/tali/khali, grantha authors, gharanas, math arithmetic, history dates, geography, science, and grammar carefully.
+If a question is factually ambiguous, has missing information, has zero valid options, or has multiple correct options, set "valid": false.
+
+Questions:
+${JSON.stringify(blindPayload, null, 2)}
+
+Return ONLY a JSON array:
+[
+  { "idx": 0, "valid": true, "work": "concise exact verification/calculation", "answer": "B" }
+]
+Rules:
+- "answer" MUST be a single uppercase letter: "A", "B", "C", or "D".`;
+
+    let pass1Results: any[] = [];
+    try {
+      const raw1 = await callGeminiVerify(pass1Prompt);
+      const parsed = safeJsonParse<any>(raw1);
+      pass1Results = Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      chunk.forEach((q) => rejected.push({ question: q, reason: `Pass 1 failed: ${String(e)}` }));
+      continue;
+    }
+
+    const p1ByIdx = new Map<number, any>(pass1Results.map((r) => [Number(r.idx), r]));
+    const pass1Survivors: { q: CandidateTreQuestion; blindWork: string }[] = [];
+
+    for (let idx = 0; idx < chunk.length; idx++) {
+      const q = chunk[idx];
+      const r1 = p1ByIdx.get(idx);
+      if (!r1 || r1.valid === false) {
+        rejected.push({ question: q, reason: 'Pass 1 marked question ambiguous or invalid' });
+        continue;
+      }
+      const proposed = normalizeLetter(q.correctAnswer);
+      const independent = normalizeLetter(r1.answer);
+      if (!proposed || proposed !== independent) {
+        rejected.push({
+          question: q,
+          reason: `Pass 1 mismatch: proposed=${proposed}, independent=${independent}`,
+        });
+        continue;
+      }
+      pass1Survivors.push({ q, blindWork: String(r1.work || '') });
+    }
+
+    if (pass1Survivors.length === 0) continue;
+
+    // ── PASS 2: Proofread + Bilingual Alignment + Explanation Audit vs Pass 1 independentWork ──
+    const auditPayload = pass1Survivors.map((s, idx) => ({
+      idx,
+      subject: s.q.subjectName,
+      text: s.q.text,
+      options: s.q.options,
+      textHi: s.q.textHi,
+      optionsHi: s.q.optionsHi,
+      verifiedAnswer: s.q.correctAnswer,
+      independentWork: s.blindWork,
+      explanation: s.q.explanation,
+      explanationHi: s.q.explanationHi,
+    }));
+
+    const pass2Prompt = `You are a senior bilingual (Hindi & English) BPSC TRE editor performing FINAL Pass-2 verification before publishing questions.
+
+For EACH question:
+1. Verify NO typos, spelling mistakes, broken Devanagari/Unicode escapes, redundant phrasing, or missing context in English or Hindi.
+2. Verify all 4 options A–D are distinct AND strictly aligned between English and Hindi (Option A in English matches Option A in Hindi, B↔B, C↔C, D↔D).
+3. Cross-check EVERY fact, calculation, and step in BOTH "explanation" (English) and "explanationHi" (Hindi) against "verifiedAnswer" AND "independentWork".
+4. Verify explanations are clear and point-wise ("Step 1: ... Step 2: ... Step 3: ..." / "चरण 1: ... चरण 2: ... चरण 3: ...").
+5. If the question itself is factually wrong, contradictory, or unsolvable, set "reject": true.
+6. If there are minor typos, option mismatch, or weak/incomplete explanations, fix them cleanly in fixedText, fixedOptions, fixedTextHi, fixedOptionsHi, fixedExplanation, fixedExplanationHi.
+
+Questions:
+${JSON.stringify(auditPayload, null, 2)}
+
+Return ONLY a JSON array:
+[
+  {
+    "idx": 0,
+    "reject": false,
+    "hasFixes": false,
+    "reason": "Clean and verified",
+    "fixedText": null,
+    "fixedOptions": null,
+    "fixedTextHi": null,
+    "fixedOptionsHi": null,
+    "fixedExplanation": null,
+    "fixedExplanationHi": null
+  }
+]`;
+
+    let pass2Results: any[] = [];
+    try {
+      const raw2 = await callGeminiVerify(pass2Prompt);
+      const parsed2 = safeJsonParse<any>(raw2);
+      pass2Results = Array.isArray(parsed2) ? parsed2 : [];
+    } catch (e) {
+      pass1Survivors.forEach((s) =>
+        rejected.push({ question: s.q, reason: `Pass 2 failed: ${String(e)}` })
+      );
+      continue;
+    }
+
+    const p2ByIdx = new Map<number, any>(pass2Results.map((r) => [Number(r.idx), r]));
+
+    for (let idx = 0; idx < pass1Survivors.length; idx++) {
+      const q: CandidateTreQuestion = { ...pass1Survivors[idx].q };
+      const r2 = p2ByIdx.get(idx);
+      if (!r2 || r2.reject === true) {
+        rejected.push({ question: q, reason: r2?.reason || 'Pass 2 rejected question' });
+        continue;
+      }
+
+      let note = 'Pass 1 blind-solve matched; Pass 2 bilingual proofread clean';
+      if (r2.hasFixes) {
+        if (typeof r2.fixedText === 'string' && r2.fixedText.trim().length >= 12) q.text = r2.fixedText.trim();
+        if (typeof r2.fixedTextHi === 'string' && r2.fixedTextHi.trim().length >= 8) q.textHi = r2.fixedTextHi.trim();
+        if (r2.fixedOptions) {
+          const cleanEnOpts = sanitizeFourOptions(r2.fixedOptions);
+          if (!cleanEnOpts) {
+            rejected.push({ question: q, reason: 'Pass 2 fixedOptions invalid or duplicated' });
+            continue;
+          }
+          q.options = cleanEnOpts;
+        }
+        if (r2.fixedOptionsHi) {
+          const cleanHiOpts = sanitizeFourOptions(r2.fixedOptionsHi);
+          if (!cleanHiOpts) {
+            rejected.push({ question: q, reason: 'Pass 2 fixedOptionsHi invalid or duplicated' });
+            continue;
+          }
+          q.optionsHi = cleanHiOpts;
+        }
+        if (typeof r2.fixedExplanation === 'string' && r2.fixedExplanation.trim().length >= 25) {
+          q.explanation = r2.fixedExplanation.trim();
+        }
+        if (typeof r2.fixedExplanationHi === 'string' && r2.fixedExplanationHi.trim().length >= 15) {
+          q.explanationHi = r2.fixedExplanationHi.trim();
+        }
+        fixesApplied++;
+        note = `Pass 1 blind-solve matched; Pass 2 fixed: ${String(r2.reason || 'wording/explanation').slice(0, 120)}`;
+      }
+
+      // Final strict post-Pass-2 artifact & completeness re-check
+      const combined = `${q.text} ${q.textHi} ${q.options.join(' ')} ${q.optionsHi.join(' ')} ${q.explanation} ${q.explanationHi}`;
+      if (hasTextArtifacts(combined)) {
+        rejected.push({ question: q, reason: 'Failed post-Pass-2 artifact check (unicode escape or draft phrasing)' });
+        continue;
+      }
+      if (!sanitizeFourOptions(q.options) || !sanitizeFourOptions(q.optionsHi)) {
+        rejected.push({ question: q, reason: 'Failed post-Pass-2 option uniqueness check' });
+        continue;
+      }
+      if (!['A', 'B', 'C', 'D'].includes(normalizeLetter(q.correctAnswer))) {
+        rejected.push({ question: q, reason: 'Invalid answer key after Pass 2' });
+        continue;
+      }
+
+      q.correctAnswer = normalizeLetter(q.correctAnswer);
+      q.pass1Verified = true;
+      q.pass2Verified = true;
+      q.verificationNotes = note;
+      approved.push(q);
+    }
+  }
+
+  return { approved, rejected, fixesApplied };
+}

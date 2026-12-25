@@ -53,19 +53,16 @@ export async function POST(request: Request) {
       await clearAdminResultsOlderThanToday(user.id);
     }
 
-    // Check account status for normal users
-    const status = isAdmin ? 'APPROVED' : (user.accountStatus || 'PENDING');
-    if (status === 'PENDING') {
-      return NextResponse.json(
-        { error: 'Your account is pending admin approval' },
-        { status: 403 }
-      );
-    }
-    if (status === 'REJECTED') {
-      return NextResponse.json(
-        { error: 'Your account registration was rejected' },
-        { status: 403 }
-      );
+    // Open access: auto-approve any legacy PENDING account on login
+    if (!isAdmin && user.accountStatus !== 'APPROVED') {
+      if (user.accountStatus === 'REJECTED') {
+        return NextResponse.json(
+          { error: 'Your account has been blocked by the administrator. Please contact support.' },
+          { status: 403 }
+        );
+      }
+      await updateUserStatus(user.id, 'APPROVED');
+      user.accountStatus = 'APPROVED';
     }
 
     // Create token & set cookie

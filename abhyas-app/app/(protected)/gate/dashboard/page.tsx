@@ -47,8 +47,8 @@ export default async function GateDashboardPage() {
     allResponses.length > 0 ? Math.round((correctCount / allResponses.length) * 100) : 0;
 
   return (
-    <div className="container page-wrapper" style={{ maxWidth: '1080px', margin: '0 auto' }}>
-      <div style={{ marginBottom: '2rem' }}>
+    <div className="container page-wrapper gate-dash-wrap" style={{ maxWidth: '1080px', margin: '0 auto' }}>
+      <div style={{ marginBottom: '1.75rem' }}>
         <div
           style={{
             display: 'inline-block',
@@ -64,52 +64,52 @@ export default async function GateDashboardPage() {
         >
           💻 GATE CS/IT DASHBOARD
         </div>
-        <h1 style={{ fontSize: '2rem', fontWeight: 800, letterSpacing: '-0.02em', marginBottom: '0.35rem' }}>
+        <h1 style={{ fontSize: 'clamp(1.5rem, 4vw, 2rem)', fontWeight: 800, letterSpacing: '-0.02em', marginBottom: '0.35rem' }}>
           Welcome back, {user.name}
         </h1>
-        <p style={{ color: 'var(--text-secondary)', maxWidth: '640px' }}>
+        <p style={{ color: 'var(--text-secondary)', maxWidth: '640px', fontSize: '0.92rem' }}>
           Dedicated GATE Computer Science &amp; IT workspace — strictly separated from TRE, SEBI, and RBI.
         </p>
       </div>
 
-      {/* 4 KPI Cards — matching TRE dashboard layout */}
+      {/* 4 KPI Cards — responsive 2x2 on phones, 4-col on desktop */}
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-          gap: '1rem',
-          marginBottom: '2rem',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+          gap: '0.85rem',
+          marginBottom: '1.75rem',
         }}
       >
-        <div className="glass-card" style={{ padding: '1.25rem' }}>
-          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>
-            Current GATE Streak
+        <div className="glass-card" style={{ padding: '1.1rem' }}>
+          <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>
+            Current Streak
           </div>
-          <div style={{ fontSize: '2rem', fontWeight: 800, color: '#f59e0b' }}>
+          <div style={{ fontSize: 'clamp(1.4rem, 4vw, 2rem)', fontWeight: 800, color: '#f59e0b', marginTop: '0.2rem' }}>
             {streak.currentStreak} days
           </div>
         </div>
-        <div className="glass-card" style={{ padding: '1.25rem' }}>
-          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>
+        <div className="glass-card" style={{ padding: '1.1rem' }}>
+          <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>
             Longest Streak
           </div>
-          <div style={{ fontSize: '2rem', fontWeight: 800 }}>
+          <div style={{ fontSize: 'clamp(1.4rem, 4vw, 2rem)', fontWeight: 800, marginTop: '0.2rem' }}>
             {streak.longestStreak} days
           </div>
         </div>
-        <div className="glass-card" style={{ padding: '1.25rem' }}>
-          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>
+        <div className="glass-card" style={{ padding: '1.1rem' }}>
+          <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>
             GATE Attempts
           </div>
-          <div style={{ fontSize: '2rem', fontWeight: 800 }}>
+          <div style={{ fontSize: 'clamp(1.4rem, 4vw, 2rem)', fontWeight: 800, marginTop: '0.2rem' }}>
             {attemptsCount}
           </div>
         </div>
-        <div className="glass-card" style={{ padding: '1.25rem' }}>
-          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>
-            Average Accuracy
+        <div className="glass-card" style={{ padding: '1.1rem' }}>
+          <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>
+            Avg Accuracy
           </div>
-          <div style={{ fontSize: '2rem', fontWeight: 800, color: '#22c55e' }}>
+          <div style={{ fontSize: 'clamp(1.4rem, 4vw, 2rem)', fontWeight: 800, color: '#22c55e', marginTop: '0.2rem' }}>
             {avgAccuracy}%
           </div>
         </div>
@@ -119,8 +119,8 @@ export default async function GateDashboardPage() {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-          gap: '1rem',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+          gap: '0.9rem',
         }}
       >
         <Link href="/gate/practice" className="glass-card" style={{ padding: '1.5rem', textDecoration: 'none', color: 'inherit' }}>

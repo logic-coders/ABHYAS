@@ -1,12 +1,12 @@
 import { redirect } from 'next/navigation';
-import { getUser } from '@/lib/utils/auth';
+import { getFreshAuthenticatedUser } from '@/lib/utils/exam-guard';
 
 export default async function AdminLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const user = await getUser();
+  const user = await getFreshAuthenticatedUser();
 
   if (!user || user.role !== 'admin') {
     redirect('/');

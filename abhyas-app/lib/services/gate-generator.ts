@@ -27,7 +27,12 @@ import {
 } from '@/lib/services/question-dedup';
 import { verifyGateQuestionsTwoPass } from '@/lib/services/gate-verifier';
 
-const GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-flash-lite-latest'];
+const GEMINI_MODELS = [
+  'gemini-3-flash-preview',
+  'gemini-3.1-flash-lite',
+  'gemini-flash-lite-latest',
+  'gemini-2.5-flash',
+];
 const LOCK_STALE_MS = 10 * 60 * 1000; // 10 min
 
 interface ValidatedQuestionWithDedup extends CandidateGateQuestion {
@@ -100,16 +105,16 @@ async function callGeminiGate(prompt: string): Promise<{ text: string; model: st
         if (res.status === 429 || res.status === 503) {
           const errText = await res.text();
           lastError = new Error(`${model} HTTP ${res.status}: ${errText.slice(0, 180)}`);
-          if (attempt === 1) {
-            await new Promise((r) => setTimeout(r, 1500));
-            continue;
-          }
+          const delayMs = attempt === 1 ? 1500 + Math.floor(Math.random() * 800) : 3500 + Math.floor(Math.random() * 1000);
+          await new Promise((r) => setTimeout(r, delayMs));
+          if (attempt === 1) continue;
           break; // Switch to fallback model
         }
 
         if (!res.ok) {
           const errText = await res.text();
-          throw new Error(`${model} HTTP ${res.status}: ${errText.slice(0, 200)}`);
+          lastError = new Error(`${model} HTTP ${res.status}: ${errText.slice(0, 200)}`);
+          break;
         }
 
         const data = await res.json();
@@ -177,7 +182,7 @@ DIFFICULTY & QUALITY STANDARDS (TRE-CSE / GATE-CS ALIGNED):
 - ZERO typing mistakes, spelling errors, grammar errors, redundant wording, or ambiguous options.
 - Double-check EVERY arithmetic step and trace TWICE before choosing "correctAnswer" (especially matrix chain, recurrence, cache, paging, subnetting, C recursion, and probability problems).
 - Every MCQ MUST have 4 distinct, accurate, plausible options.
-- Every NAT MUST have a clean numeric "correctAnswer" (integer or decimal up to 2–3 decimal places) and "options": [].
+- Every NAT MUST have a clean numeric "correctAnswer" (integer or decimal up to 2–3 decimal places) and "options": []. Prefer clean, small-parameter, hand-verifiable numericals (avoid messy large combinatorics or multi-page arithmetic that causes calculation errors).
 - Every question MUST include a clear, POINT-WISE "explanation" covering EVERY required detail:
   * "Step 1: [Key concept, theorem, or formula used]"
   * "Step 2: [Step-by-step substitution, derivation, or trace — verify every number]"
@@ -272,7 +277,17 @@ async function generateSubjectBatch(params: {
       isReplacement: attempts > 1,
     });
 
-    const { text: rawJson, model } = await callGeminiGate(prompt);
+    let rawJson = '';
+    let model = '';
+    try {
+      const resp = await callGeminiGate(prompt);
+      rawJson = resp.text;
+      model = resp.model;
+    } catch (e: any) {
+      console.warn(`[GATE-Gen][${plan.subject.code}] attempt ${attempts} transient error:`, e?.message || e);
+      await new Promise((r) => setTimeout(r, 3000 + attempts * 1500));
+      continue;
+    }
     providersUsed.add(`gemini:${model}`);
 
     let parsed: any[];

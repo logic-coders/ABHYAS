@@ -4,6 +4,7 @@ import { splitExplanationToPoints, formatReadableMath } from '@/lib/utils/math-f
 
 interface PointWiseExplanationProps {
   explanation: string;
+  explanationHi?: string;
   correctAnswer?: string;
   natRange?: { min: number; max: number } | null;
   questionType?: 'MCQ' | 'NAT';
@@ -16,12 +17,14 @@ interface PointWiseExplanationProps {
 
 export default function PointWiseExplanation({
   explanation,
+  explanationHi,
   correctAnswer,
   natRange,
   questionType,
   feedback,
 }: PointWiseExplanationProps) {
   const points = splitExplanationToPoints(explanation);
+  const pointsHi = explanationHi ? splitExplanationToPoints(explanationHi) : [];
 
   return (
     <div className={`pw-exp-wrap ${feedback ? (feedback.isCorrect ? 'is-ok' : 'is-bad') : ''}`}>
@@ -64,6 +67,24 @@ export default function PointWiseExplanation({
           </li>
         )}
       </ul>
+
+      {/* Hindi Point-by-point list (when bilingual) */}
+      {pointsHi.length > 0 && (
+        <div className="pw-hi-section">
+          <div className="pw-hi-label">हिन्दी व्याख्या</div>
+          <ul className="pw-list">
+            {pointsHi.map((pt, idx) => (
+              <li key={idx} className="pw-point pw-point-hi">
+                <span className="pw-bullet pw-bullet-hi">{idx + 1}</span>
+                <div className="pw-body">
+                  {pt.label && <strong className="pw-step-label">{pt.label}:</strong>}{' '}
+                  <span>{pt.content}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {/* Final Answer Takeaway */}
       {correctAnswer && (
@@ -172,6 +193,22 @@ export default function PointWiseExplanation({
           color: #38bdf8;
           font-weight: 800;
         }
+        .pw-hi-section {
+          margin-top: 0.85rem;
+          padding-top: 0.75rem;
+          border-top: 1px dashed var(--border-subtle);
+        }
+        .pw-hi-label {
+          font-size: 0.72rem;
+          font-weight: 800;
+          color: #a78bfa;
+          letter-spacing: 0.04em;
+          margin-bottom: 0.45rem;
+        }
+        .pw-bullet-hi {
+          background: rgba(168, 85, 247, 0.18);
+          color: #c084fc;
+        }
         .pw-final {
           margin-top: 0.75rem;
           padding: 0.6rem 0.85rem;
@@ -196,6 +233,12 @@ export default function PointWiseExplanation({
           align-items: center;
           justify-content: center;
           flex-shrink: 0;
+        }
+        @media (max-width: 600px) {
+          .pw-exp-wrap { padding: 0.85rem 0.75rem; }
+          .pw-point { padding: 0.5rem 0.55rem; gap: 0.5rem; }
+          .pw-body { font-size: 0.84rem; line-height: 1.5; }
+          .pw-final { font-size: 0.82rem; padding: 0.55rem 0.65rem; flex-wrap: wrap; }
         }
       `}</style>
     </div>

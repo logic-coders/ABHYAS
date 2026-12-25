@@ -2,7 +2,7 @@ import { User as UserType } from '@/lib/types';
 import connectToDatabase from '@/lib/db/mongoose';
 import { User } from '@/lib/models/User';
 
-const MAX_USERS = 10;
+const MAX_USERS = Infinity;
 const MAX_ADMINS = 2;
 
 function toPlainUser(doc: any): UserType {

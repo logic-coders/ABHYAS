@@ -476,6 +476,11 @@ function GatePracticeContent() {
                           <div className="stem-sub">
                             {q.topic} • {q.generatedDate}
                           </div>
+                          <div className="mobile-row-chips">
+                            <span className="chip-subj">{q.subjectCode}</span>
+                            <span className="chip-type">{q.questionType}</span>
+                            <span className={`chip-diff ${q.difficulty}`}>{q.difficulty.toUpperCase()}</span>
+                          </div>
                         </td>
                         <td>
                           <span className="chip-subj">{q.subjectCode}</span>
@@ -832,17 +837,46 @@ function GatePracticeContent() {
         :global(.solver-nat) { margin-bottom: 0.5rem; }
         :global(.solver-submit-row) { margin-top: 0.85rem; }
 
+        :global(.mobile-row-chips) { display: none; gap: 0.3rem; flex-wrap: wrap; margin-top: 0.35rem; }
         .pagination-row { display: flex; justify-content: center; align-items: center; gap: 1rem; margin-top: 1.5rem; }
 
         @media (max-width: 960px) {
           .stats-strip { grid-template-columns: repeat(3, 1fr); }
         }
         @media (max-width: 680px) {
-          .stats-strip { grid-template-columns: repeat(2, 1fr); }
+          .prac-header { margin-bottom: 1rem; }
+          .prac-title { font-size: 1.55rem; }
+          .mode-toggle { width: 100%; font-size: 0.8rem; padding: 0.55rem 0.75rem; }
+          .stats-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.55rem; }
+          .stats-strip .stat-tile:last-child { grid-column: span 2; }
+          .filter-card {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.6rem;
+            padding: 0.85rem;
+          }
+          .filter-field,
+          .filter-field.compact { min-width: 0; }
+          .filter-field:nth-child(1),
+          .filter-field:nth-child(3) { grid-column: span 2; }
+          .reset-btn { grid-column: span 2; width: 100%; justify-content: center; height: 38px; }
+          .prac-table th:nth-child(1),
+          :global(.q-row td:nth-child(1)),
           .prac-table th:nth-child(3),
           :global(.q-row td:nth-child(3)),
           .prac-table th:nth-child(4),
           :global(.q-row td:nth-child(4)) { display: none; }
+          :global(.q-row td) { padding: 0.75rem 0.6rem; vertical-align: top; }
+          .prac-table th { padding: 0.7rem 0.6rem; }
+          :global(.stem-title) { font-size: 0.85rem; line-height: 1.38; }
+          :global(.mobile-row-chips) { display: flex; }
+          :global(.action-cell) { text-align: right; min-width: 78px; }
+          :global(.btn-bm) { margin-right: 0; margin-bottom: 0.35rem; }
+          :global(.btn-row-open) { display: block; width: 100%; padding: 0.3rem 0.45rem; font-size: 0.7rem; }
+          :global(.solver-panel) { padding: 0.9rem 0.75rem; }
+          :global(.solver-question) { font-size: 0.9rem; }
+          :global(.s-opt) { flex-wrap: wrap; padding: 0.6rem 0.7rem; font-size: 0.85rem; }
+          :global(.solver-submit-row .btn) { width: 100%; justify-content: center; }
         }
       `}</style>
     </div>

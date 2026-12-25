@@ -1,86 +1,78 @@
 'use client';
 
 import { useState } from 'react';
-import AdminForm from '@/components/admin/AdminForm';
-import AdminTestManager from '@/components/admin/AdminTestManager';
-import AdminQuizManager from '@/components/admin/AdminQuizManager';
-import AdminStreakManager from '@/components/admin/AdminStreakManager';
+import AdminTreDailyManager from '@/components/admin/AdminTreDailyManager';
 import AdminGateDailyManager from '@/components/admin/AdminGateDailyManager';
+import AdminSchedulerStatus from '@/components/admin/AdminSchedulerStatus';
 import UserApprovals from '@/components/profile/UserApprovals';
-import UserDatabase from '@/components/admin/UserDatabase';
+
+type AdminTab = 'streak' | 'gate-daily' | 'users';
 
 export default function AdminPage() {
-  const [activeTab, setActiveTab] = useState<'manage-tests' | 'tests' | 'quiz' | 'streak' | 'gate-daily' | 'users' | 'database'>('manage-tests');
+  const [activeTab, setActiveTab] = useState<AdminTab>('gate-daily');
 
   return (
     <div className="container page-wrapper">
       <div className="admin-header">
-        <h1 className="section-heading" style={{ marginBottom: '0.25rem' }}>
+        <h1 className="section-heading admin-title">
           ⚙️ Admin Dashboard
         </h1>
         <p className="admin-description">
-          Manage & create test series, generate practice quizzes, administer daily streaks, and review users.
+          Manage daily streak quizzes, view candidates across exam streams, and block or unblock user accounts.
         </p>
       </div>
 
-      <div className="admin-tabs">
-        <button 
-          className={`tab-btn ${activeTab === 'manage-tests' ? 'active' : ''}`}
-          onClick={() => setActiveTab('manage-tests')}
-        >
-          📋 Manage Tests
-        </button>
-        <button 
-          className={`tab-btn ${activeTab === 'tests' ? 'active' : ''}`}
-          onClick={() => setActiveTab('tests')}
-        >
-          📝 Create PY Test
-        </button>
-        <button 
-          className={`tab-btn ${activeTab === 'quiz' ? 'active' : ''}`}
-          onClick={() => setActiveTab('quiz')}
-        >
-          ⚡ Create Practice Test
-        </button>
-        <button 
+      <AdminSchedulerStatus />
+
+      <div className="admin-tabs" role="tablist" aria-label="Admin sections">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'streak'}
           className={`tab-btn ${activeTab === 'streak' ? 'active' : ''}`}
           onClick={() => setActiveTab('streak')}
         >
-          🔥 TRE Streak
+          <span className="tab-icon">🔥</span>
+          <span className="tab-label-full">TRE Daily Quiz</span>
+          <span className="tab-label-short">TRE Quiz</span>
         </button>
-        <button 
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'gate-daily'}
           className={`tab-btn ${activeTab === 'gate-daily' ? 'active' : ''}`}
           onClick={() => setActiveTab('gate-daily')}
         >
-          💻 GATE Daily Quiz
+          <span className="tab-icon">💻</span>
+          <span className="tab-label-full">GATE Daily Quiz</span>
+          <span className="tab-label-short">GATE Quiz</span>
         </button>
-        <button 
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'users'}
           className={`tab-btn ${activeTab === 'users' ? 'active' : ''}`}
           onClick={() => setActiveTab('users')}
         >
-          👥 User Approvals
-        </button>
-        <button 
-          className={`tab-btn ${activeTab === 'database' ? 'active' : ''}`}
-          onClick={() => setActiveTab('database')}
-        >
-          🗄️ User Database
+          <span className="tab-icon">👥</span>
+          <span className="tab-label-full">Users</span>
+          <span className="tab-label-short">Users</span>
         </button>
       </div>
 
-      {activeTab === 'manage-tests' && <AdminTestManager />}
-      {activeTab === 'tests' && <AdminForm />}
-      {activeTab === 'quiz' && <AdminQuizManager />}
-      {activeTab === 'streak' && <AdminStreakManager />}
+      {activeTab === 'streak' && <AdminTreDailyManager />}
       {activeTab === 'gate-daily' && <AdminGateDailyManager />}
       {activeTab === 'users' && <UserApprovals />}
-      {activeTab === 'database' && <UserDatabase />}
 
       <style jsx>{`
         .admin-header {
-          margin-bottom: 2rem;
+          margin-bottom: 1.75rem;
           max-width: 650px;
-          animation: fadeInUp 0.5s ease;
+          animation: fadeInUp 0.45s ease;
+        }
+
+        .admin-title {
+          margin-bottom: 0.35rem;
         }
 
         .admin-description {
@@ -92,22 +84,20 @@ export default function AdminPage() {
         .admin-tabs {
           display: flex;
           gap: 0.5rem;
-          margin-bottom: 2rem;
+          margin-bottom: 1.75rem;
           border-bottom: 1px solid var(--border-subtle);
-          padding: 0.25rem 0.25rem 0.65rem 0.25rem;
-          overflow-x: auto;
-          scrollbar-width: none;
-          -webkit-overflow-scrolling: touch;
-        }
-
-        .admin-tabs::-webkit-scrollbar {
-          display: none;
+          padding: 0 0 0.65rem 0;
         }
 
         .tab-btn {
-          background: none;
-          border: none;
-          padding: 0.55rem 0.9rem;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 0.45rem;
+          background: transparent;
+          border: 1px solid transparent;
+          padding: 0.6rem 1.05rem;
+          font-family: inherit;
           font-size: 0.92rem;
           font-weight: 700;
           color: var(--text-muted);
@@ -115,8 +105,7 @@ export default function AdminPage() {
           position: relative;
           transition: all 0.2s ease;
           white-space: nowrap;
-          border-radius: var(--radius-sm);
-          flex-shrink: 0;
+          border-radius: var(--radius-md);
         }
 
         .tab-btn:hover {
@@ -126,29 +115,77 @@ export default function AdminPage() {
 
         .tab-btn.active {
           color: var(--accent-light);
+          background: var(--bg-glass);
+          border-color: var(--border-accent);
         }
 
         .tab-btn.active::after {
           content: '';
           position: absolute;
-          bottom: -0.65rem;
-          left: 0.5rem;
-          right: 0.5rem;
+          bottom: -0.72rem;
+          left: 0.65rem;
+          right: 0.65rem;
           height: 3px;
           background: var(--accent-gradient);
           border-radius: 3px 3px 0 0;
         }
 
-        @media (max-width: 768px) {
+        .tab-label-short {
+          display: none;
+        }
+
+        @media (max-width: 640px) {
           .admin-header {
-            margin-bottom: 1.5rem;
+            margin-bottom: 1.25rem;
           }
+
+          .admin-title {
+            font-size: 1.35rem;
+          }
+
           .admin-description {
-            font-size: 0.88rem;
+            font-size: 0.86rem;
+            line-height: 1.5;
           }
+
+          .admin-tabs {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 0.4rem;
+            margin-bottom: 1.25rem;
+            padding: 0.3rem;
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            background: var(--bg-card);
+          }
+
           .tab-btn {
-            font-size: 0.85rem;
-            padding: 0.5rem 0.75rem;
+            flex-direction: column;
+            gap: 0.15rem;
+            padding: 0.55rem 0.35rem;
+            font-size: 0.75rem;
+            min-width: 0;
+            white-space: normal;
+            text-align: center;
+            line-height: 1.2;
+            border-radius: calc(var(--radius-md) - 2px);
+          }
+
+          .tab-btn.active::after {
+            display: none;
+          }
+
+          .tab-icon {
+            font-size: 1rem;
+            line-height: 1;
+          }
+
+          .tab-label-full {
+            display: none;
+          }
+
+          .tab-label-short {
+            display: inline;
           }
         }
       `}</style>

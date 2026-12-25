@@ -6,7 +6,7 @@ const UserSchema = new mongoose.Schema({
   email: { type: String, required: true, unique: true },
   passwordHash: { type: String },
   role: { type: String, enum: ['admin', 'user'], default: 'user' },
-  accountStatus: { type: String, enum: ['PENDING', 'APPROVED', 'REJECTED'], default: 'PENDING' },
+  accountStatus: { type: String, enum: ['PENDING', 'APPROVED', 'REJECTED'], default: 'APPROVED' },
   createdAt: { type: String, required: true },
   resetOtp: { type: String },
   resetOtpExpiry: { type: String },

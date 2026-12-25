@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { redirect } from 'next/navigation';
-import { getCurrentUser, getUser, toSafeUser } from '@/lib/utils/auth';
+import { getCurrentUser, getUser, toSafeUser, isAdminEmail } from '@/lib/utils/auth';
 import { getUserById } from '@/lib/db/user-store';
 import { ExamCode, SafeUser, getExamDashboardPath, isValidExamCode } from '@/lib/types';
 
@@ -14,6 +14,10 @@ export async function getFreshAuthenticatedUser(request?: NextRequest): Promise<
 
   const dbUser = await getUserById(tokenUser.id);
   if (!dbUser) return null;
+
+  if (dbUser.accountStatus === 'REJECTED' && dbUser.role !== 'admin' && !isAdminEmail(dbUser.email)) {
+    return null;
+  }
 
   return toSafeUser(dbUser);
 }

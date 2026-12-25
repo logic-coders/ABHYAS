@@ -351,7 +351,9 @@ export default function AdminStreakManager() {
 
         @media (max-width: 640px) {
           .streak-hero-card {
-            padding: 1.25rem;
+            padding: 1.15rem;
+            border-radius: var(--radius-lg);
+            margin-bottom: 1.25rem;
           }
           .hero-top {
             flex-direction: column;
@@ -359,17 +361,49 @@ export default function AdminStreakManager() {
             gap: 0.4rem;
           }
           .hero-title {
-            font-size: 1.4rem;
+            font-size: 1.22rem;
+          }
+          .hero-desc {
+            font-size: 0.85rem;
+            margin-bottom: 1.1rem;
           }
           .cycle-pills {
-            overflow-x: auto;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.45rem;
             width: 100%;
-            padding-bottom: 0.5rem;
-            -webkit-overflow-scrolling: touch;
+          }
+          .cycle-pill {
+            padding: 0.38rem 0.65rem;
+            font-size: 0.78rem;
+          }
+          .status-box {
+            padding: 1rem;
+          }
+          .status-header {
+            flex-wrap: wrap;
+            gap: 0.45rem;
+          }
+          .active-quiz-info {
+            font-size: 0.86rem;
+            word-break: break-word;
+          }
+          .override-box {
+            padding: 1.1rem;
+          }
+          .override-buttons {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.5rem;
           }
           .action-row button,
           .override-buttons button {
             width: 100%;
+            white-space: normal;
+            text-align: center;
+            line-height: 1.25;
+            padding: 0.6rem 0.7rem;
+            font-size: 0.82rem;
           }
         }
       `}</style>

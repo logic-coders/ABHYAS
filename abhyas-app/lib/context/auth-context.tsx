@@ -105,9 +105,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return { success: false, error: data.error || 'Registration failed' };
         }
 
-        if (data.user?.role === 'admin') {
-          setUser(data.user);
-        }
+        setUser(data.user);
         return { success: true, user: data.user, dashboardPath: data.dashboardPath };
       } catch {
         return { success: false, error: 'Network error' };

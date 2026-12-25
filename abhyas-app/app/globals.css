@@ -733,4 +733,11 @@ a:hover {
   .page-wrapper {
     padding-bottom: 2rem;
   }
+
+  .toast {
+    left: 1rem;
+    right: 1rem;
+    bottom: 96px;
+    text-align: center;
+  }
 }
