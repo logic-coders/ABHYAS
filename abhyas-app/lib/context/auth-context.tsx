@@ -34,6 +34,13 @@ interface AuthContextType {
     error?: string;
     dashboardPath?: string;
   }>;
+  updateProfileName: (
+    name: string
+  ) => Promise<{
+    success: boolean;
+    error?: string;
+    user?: SafeUser;
+  }>;
   refreshUser: () => Promise<void>;
   logout: () => Promise<void>;
 }
@@ -132,6 +139,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const updateProfileName = useCallback(async (name: string) => {
+    try {
+      const res = await fetch('/api/auth/profile', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        return { success: false, error: data.error || 'Could not update name' };
+      }
+      setUser(data.user);
+      return { success: true, user: data.user };
+    } catch {
+      return { success: false, error: 'Network error' };
+    }
+  }, []);
+
   const logout = useCallback(async () => {
     try {
       await fetch('/api/auth/logout', { method: 'POST' });
@@ -142,7 +167,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, register, selectExam, refreshUser, logout }}>
+    <AuthContext.Provider value={{ user, isLoading, login, register, selectExam, updateProfileName, refreshUser, logout }}>
       {children}
     </AuthContext.Provider>
   );

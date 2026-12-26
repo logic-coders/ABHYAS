@@ -29,12 +29,67 @@ interface ProfileViewProps {
 
 export default function ProfileView({ user, examSummaries }: ProfileViewProps) {
   const router = useRouter();
-  const { selectExam } = useAuth();
+  const { selectExam, updateProfileName } = useAuth();
   const isAdmin = user.role === 'admin';
   const [activeExam, setActiveExam] = useState<ExamCode | null>(user.selectedExam);
   const [switchingTo, setSwitchingTo] = useState<ExamCode | null>(null);
   const [message, setMessage] = useState<string>('');
   const [error, setError] = useState<string>('');
+
+  const [displayName, setDisplayName] = useState<string>(user.name);
+  const [isEditingName, setIsEditingName] = useState(false);
+  const [draftName, setDraftName] = useState<string>(user.name);
+  const [isSavingName, setIsSavingName] = useState(false);
+  const [nameError, setNameError] = useState('');
+  const [nameSuccess, setNameSuccess] = useState('');
+
+  const startEditingName = () => {
+    setDraftName(displayName);
+    setNameError('');
+    setNameSuccess('');
+    setIsEditingName(true);
+  };
+
+  const cancelEditingName = () => {
+    setDraftName(displayName);
+    setNameError('');
+    setIsEditingName(false);
+  };
+
+  const handleSaveName = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const cleaned = draftName.replace(/\s+/g, ' ').trim();
+    if (cleaned.length < 2) {
+      setNameError('Name must be at least 2 characters long.');
+      return;
+    }
+    if (cleaned.length > 60) {
+      setNameError('Name must be 60 characters or fewer.');
+      return;
+    }
+    if (cleaned === displayName) {
+      setIsEditingName(false);
+      setNameError('');
+      return;
+    }
+
+    setNameError('');
+    setNameSuccess('');
+    setIsSavingName(true);
+    const res = await updateProfileName(cleaned);
+    setIsSavingName(false);
+
+    if (!res.success || !res.user) {
+      setNameError(res.error || 'Could not update name.');
+      return;
+    }
+
+    setDisplayName(res.user.name);
+    setDraftName(res.user.name);
+    setIsEditingName(false);
+    setNameSuccess('Name updated successfully.');
+    router.refresh();
+  };
 
   const handleSwitchExam = async (code: ExamCode) => {
     if (code === activeExam) {
@@ -70,10 +125,62 @@ export default function ProfileView({ user, examSummaries }: ProfileViewProps) {
         <div className="glass-card profile-card">
           <div className="profile-header-section">
             <div className="avatar-circle">
-              {user.name.charAt(0).toUpperCase()}
+              {(displayName || user.name).charAt(0).toUpperCase()}
             </div>
-            <div>
-              <h1 className="profile-title">{user.name}</h1>
+            <div className="profile-id-block">
+              {isEditingName ? (
+                <form className="name-edit-form" onSubmit={handleSaveName}>
+                  <input
+                    type="text"
+                    className="form-input name-edit-input"
+                    value={draftName}
+                    onChange={(e) => setDraftName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') cancelEditingName();
+                    }}
+                    maxLength={60}
+                    placeholder="Enter your name"
+                    aria-label="Edit display name"
+                    autoFocus
+                    disabled={isSavingName}
+                  />
+                  <div className="name-edit-actions">
+                    <button
+                      type="submit"
+                      className="btn btn-primary btn-xs"
+                      disabled={isSavingName}
+                    >
+                      {isSavingName ? 'Saving...' : 'Save'}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-xs"
+                      onClick={cancelEditingName}
+                      disabled={isSavingName}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <div className="name-display-row">
+                  <h1 className="profile-title">{displayName}</h1>
+                  <button
+                    type="button"
+                    className="name-edit-btn"
+                    onClick={startEditingName}
+                    aria-label="Edit name"
+                    title="Edit name"
+                  >
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                    </svg>
+                    <span>Edit</span>
+                  </button>
+                </div>
+              )}
+
               <div className="tag-row">
                 <span className="role-tag">{user.role.toUpperCase()}</span>
                 {activeExam && (
@@ -91,6 +198,9 @@ export default function ProfileView({ user, examSummaries }: ProfileViewProps) {
               </div>
             </div>
           </div>
+
+          {nameError && <div className="name-feedback error">⚠️ {nameError}</div>}
+          {nameSuccess && <div className="name-feedback success">✅ {nameSuccess}</div>}
 
           <div className="profile-fields">
             <div className="profile-field">
@@ -296,11 +406,95 @@ export default function ProfileView({ user, examSummaries }: ProfileViewProps) {
           flex-shrink: 0;
         }
 
+        .profile-id-block {
+          flex: 1;
+          min-width: 0;
+        }
+
+        .name-display-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 0.5rem;
+          margin-bottom: 0.35rem;
+          flex-wrap: wrap;
+        }
+
         .profile-title {
           font-size: 1.35rem;
           font-weight: 800;
           color: var(--text-primary);
-          margin-bottom: 0.3rem;
+          margin: 0;
+          word-break: break-word;
+          line-height: 1.25;
+        }
+
+        .name-edit-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.3rem;
+          padding: 0.25rem 0.55rem;
+          border-radius: var(--radius-sm);
+          background: var(--bg-glass);
+          border: 1px solid var(--border-medium);
+          color: var(--text-secondary);
+          font-family: inherit;
+          font-size: 0.72rem;
+          font-weight: 700;
+          cursor: pointer;
+          flex-shrink: 0;
+          transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+        }
+
+        .name-edit-btn:hover {
+          border-color: var(--accent);
+          color: var(--text-primary);
+          background: var(--bg-glass-strong);
+        }
+
+        .name-edit-form {
+          display: flex;
+          flex-direction: column;
+          gap: 0.45rem;
+          margin-bottom: 0.45rem;
+        }
+
+        .name-edit-input {
+          width: 100%;
+          min-width: 0;
+          padding: 0.45rem 0.65rem;
+          font-size: 0.92rem;
+          font-weight: 600;
+        }
+
+        .name-edit-actions {
+          display: flex;
+          gap: 0.4rem;
+        }
+
+        :global(.btn-xs) {
+          padding: 0.3rem 0.65rem;
+          font-size: 0.75rem;
+        }
+
+        .name-feedback {
+          padding: 0.5rem 0.75rem;
+          border-radius: var(--radius-sm);
+          font-size: 0.8rem;
+          font-weight: 600;
+          margin: -0.75rem 0 1rem 0;
+        }
+
+        .name-feedback.error {
+          background: var(--color-incorrect-bg);
+          color: var(--color-incorrect);
+          border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .name-feedback.success {
+          background: rgba(34, 197, 94, 0.14);
+          color: #4ade80;
+          border: 1px solid rgba(34, 197, 94, 0.3);
         }
 
         .tag-row {
