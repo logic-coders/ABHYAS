@@ -13,12 +13,16 @@ export default function MobileBottomNav() {
     pathname?.startsWith('/gate/quiz/') && pathname !== '/gate/quiz' && !pathname.endsWith('/result');
   const isTreQuizAttempt =
     pathname?.startsWith('/tre/quiz/') && pathname !== '/tre/quiz' && !pathname.endsWith('/result');
+  const isSebiAttempt =
+    (pathname?.startsWith('/sebi/phase1/') || pathname?.startsWith('/sebi/phase2/')) &&
+    !pathname.endsWith('/result');
 
   if (
     pathname?.startsWith('/exam') ||
     (pathname?.startsWith('/quiz/') && pathname !== '/quiz') ||
     isGateQuizAttempt ||
-    isTreQuizAttempt
+    isTreQuizAttempt ||
+    isSebiAttempt
   ) {
     return null;
   }
@@ -46,6 +50,16 @@ export default function MobileBottomNav() {
         { href: '/tre/dashboard', label: 'Dashboard', active: pathname === '/tre/dashboard', icon: '🏠' },
         { href: '/tre/practice', label: 'Practice', active: pathname?.startsWith('/tre/practice'), icon: '🎯' },
         { href: '/tre/quiz', label: 'Quiz', active: pathname?.startsWith('/tre/quiz'), icon: '🔥' },
+        ...(user.role === 'admin'
+          ? [{ href: '/admin', label: 'Admin', active: pathname?.startsWith('/admin'), icon: '⚙️' }]
+          : []),
+        { href: '/profile', label: 'Profile', active: pathname === '/profile', icon: '👤' },
+      ]
+    : activeExam === 'SEBI'
+    ? [
+        { href: '/sebi/dashboard', label: 'Dashboard', active: pathname === '/sebi/dashboard', icon: '🏠' },
+        { href: '/sebi/practice', label: 'Practice', active: pathname?.startsWith('/sebi/practice'), icon: '🎯' },
+        { href: '/sebi/quiz', label: 'Quiz', active: pathname?.startsWith('/sebi/quiz'), icon: '🔥' },
         ...(user.role === 'admin'
           ? [{ href: '/admin', label: 'Admin', active: pathname?.startsWith('/admin'), icon: '⚙️' }]
           : []),

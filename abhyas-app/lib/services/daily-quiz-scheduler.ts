@@ -4,9 +4,16 @@ import { ExamCode } from '@/lib/types';
 import { getTodayDateIST } from '@/lib/utils/date-utils';
 import { generateGateDailyQuiz } from '@/lib/services/gate-generator';
 import { generateTreDailyQuiz } from '@/lib/services/tre-generator';
+import { generateSebiP1DailyQuiz } from '@/lib/services/sebi-p1-generator';
+import { generateSebiP2DailyQuiz } from '@/lib/services/sebi-p2-generator';
+
+export type SchedulerKey = 'GATE' | 'TRE' | 'SEBI_P1' | 'SEBI_P2' | 'RBI';
 
 export interface ExamScheduleConfig {
+  key: SchedulerKey;
+  label: string;
   examCode: ExamCode;
+  paperCode: string;
   scheduleName: string;
   enabled: boolean;
   cron: string;
@@ -21,16 +28,18 @@ export interface ExamScheduleConfig {
 
 /**
  * Central pluggable exam daily-quiz scheduler registry.
- * Every active exam runs independently at 5:00 AM IST ('0 5 * * *', timezone 'Asia/Kolkata').
+ * Every active paper runs independently at 5:00 AM IST ('0 5 * * *', timezone 'Asia/Kolkata').
  *
- * Future rollout (SEBI & RBI):
- * 1. Implement generateSeBiDailyQuiz / generateRbiDailyQuiz following the same 2-pass + dedup pipeline.
- * 2. Attach generator below and set enabled: true.
- * 3. Add its private scheduled function under app/api/schedules/daily-<exam>/route.ts and vercel.json.
+ * SEBI Grade A – IT Technical Paper 2 ONLY:
+ * - SEBI_P1 (SEBI_P1_P2): Phase I Paper 2 — 50 MCQs (A–E), 40m, +2.0/−0.5
+ * - SEBI_P2 (SEBI_P2_P2): Phase II Paper 2 — 100 Objective MCQs (A–E), 180m, +1.0/−0.25
  */
-export const EXAM_DAILY_SCHEDULERS: Record<ExamCode, ExamScheduleConfig> = {
+export const EXAM_DAILY_SCHEDULERS: Record<SchedulerKey, ExamScheduleConfig> = {
   GATE: {
+    key: 'GATE',
+    label: 'GATE CS/IT',
     examCode: 'GATE',
+    paperCode: 'DEFAULT',
     scheduleName: 'daily-quiz-gate',
     enabled: true,
     cron: '0 5 * * *',
@@ -38,23 +47,43 @@ export const EXAM_DAILY_SCHEDULERS: Record<ExamCode, ExamScheduleConfig> = {
     generator: (quizDate) => generateGateDailyQuiz({ quizDate, forceRetryIfFailed: true }),
   },
   TRE: {
+    key: 'TRE',
+    label: 'TRE Bilingual',
     examCode: 'TRE',
+    paperCode: 'DEFAULT',
     scheduleName: 'daily-quiz-tre',
     enabled: true,
     cron: '0 5 * * *',
     timezone: 'Asia/Kolkata',
     generator: (quizDate) => generateTreDailyQuiz({ quizDate }),
   },
-  SEBI: {
+  SEBI_P1: {
+    key: 'SEBI_P1',
+    label: 'SEBI P1 IT',
     examCode: 'SEBI',
-    scheduleName: 'daily-quiz-sebi',
-    enabled: false,
+    paperCode: 'SEBI_P1_P2',
+    scheduleName: 'daily-quiz-sebi-p1',
+    enabled: true,
     cron: '0 5 * * *',
     timezone: 'Asia/Kolkata',
-    generator: null,
+    generator: (quizDate) => generateSebiP1DailyQuiz({ quizDate }),
+  },
+  SEBI_P2: {
+    key: 'SEBI_P2',
+    label: 'SEBI P2 IT',
+    examCode: 'SEBI',
+    paperCode: 'SEBI_P2_P2',
+    scheduleName: 'daily-quiz-sebi-p2',
+    enabled: true,
+    cron: '0 5 * * *',
+    timezone: 'Asia/Kolkata',
+    generator: (quizDate) => generateSebiP2DailyQuiz({ quizDate }),
   },
   RBI: {
+    key: 'RBI',
+    label: 'RBI Grade B',
     examCode: 'RBI',
+    paperCode: 'DEFAULT',
     scheduleName: 'daily-quiz-rbi',
     enabled: false,
     cron: '0 5 * * *',
@@ -65,6 +94,7 @@ export const EXAM_DAILY_SCHEDULERS: Record<ExamCode, ExamScheduleConfig> = {
 
 export interface ScheduledExecutionOutcome {
   examCode: ExamCode;
+  paperCode: string;
   executionId: string;
   quizDate: string;
   status: 'DUPLICATE_EXECUTION' | 'DISABLED' | 'PUBLISHED' | 'SKIPPED_PUBLISHED' | 'FAILED';
@@ -73,28 +103,36 @@ export interface ScheduledExecutionOutcome {
 }
 
 /**
- * Idempotent runner for a single exam's scheduled daily-quiz execution.
+ * Idempotent runner for a single exam/paper's scheduled daily-quiz execution.
  * - Uses unique `executionId` in ScheduledRun so redelivered schedule ticks skip immediately.
- * - Ignores stale runs outside today's IST date window only if already published (re-running failed today is allowed).
- * - Delegates duplicate/lock protection to the exam's own generator + MongoDB unique index (examCode, quizDate).
+ * - Delegates duplicate/lock protection to the exam's generator + MongoDB unique index
+ *   (examCode, paperCode, quizDate).
  */
 export async function runScheduledExamDailyQuiz(params: {
   examCode: ExamCode;
+  paperCode?: string;
+  schedulerKey?: SchedulerKey;
   executionId: string;
   scheduleName: string;
   scheduledAt: Date;
 }): Promise<ScheduledExecutionOutcome> {
   const { examCode, executionId, scheduleName, scheduledAt } = params;
-  const config = EXAM_DAILY_SCHEDULERS[examCode];
+  const resolvedPaperCode = params.paperCode || 'DEFAULT';
+  const config =
+    (params.schedulerKey ? EXAM_DAILY_SCHEDULERS[params.schedulerKey] : undefined) ||
+    Object.values(EXAM_DAILY_SCHEDULERS).find(
+      (s) => s.examCode === examCode && s.paperCode === resolvedPaperCode
+    );
   const quizDate = getTodayDateIST();
 
   if (!config || !config.enabled || !config.generator) {
     return {
       examCode,
+      paperCode: resolvedPaperCode,
       executionId,
       quizDate,
       status: 'DISABLED',
-      error: `${examCode} daily auto-generation is not enabled yet.`,
+      error: `${examCode} (${resolvedPaperCode}) daily auto-generation is not enabled yet.`,
     };
   }
 
@@ -107,6 +145,7 @@ export async function runScheduledExamDailyQuiz(params: {
       executionId,
       scheduleName,
       examCode,
+      paperCode: config.paperCode,
       quizDate,
       status: 'RUNNING',
       scheduledAt: scheduledAt.toISOString(),
@@ -116,6 +155,7 @@ export async function runScheduledExamDailyQuiz(params: {
     if (err?.code === 11000) {
       return {
         examCode,
+        paperCode: config.paperCode,
         executionId,
         quizDate,
         status: 'DUPLICATE_EXECUTION',
@@ -134,7 +174,7 @@ export async function runScheduledExamDailyQuiz(params: {
         {
           $set: {
             status: 'PUBLISHED',
-            totalQuestions: result.totalQuestions || 80,
+            totalQuestions: result.totalQuestions ?? 0,
             finishedAt,
             error: null,
           },
@@ -142,10 +182,11 @@ export async function runScheduledExamDailyQuiz(params: {
       );
       return {
         examCode,
+        paperCode: config.paperCode,
         executionId,
         quizDate,
         status: 'PUBLISHED',
-        totalQuestions: result.totalQuestions || 80,
+        totalQuestions: result.totalQuestions ?? 0,
       };
     }
 
@@ -162,6 +203,7 @@ export async function runScheduledExamDailyQuiz(params: {
     );
     return {
       examCode,
+      paperCode: config.paperCode,
       executionId,
       quizDate,
       status: 'FAILED',
@@ -169,7 +211,7 @@ export async function runScheduledExamDailyQuiz(params: {
     };
   } catch (err: any) {
     const reason = err?.message || String(err);
-    console.error(`[Scheduler][${examCode}] execution ${executionId} failed:`, err);
+    console.error(`[Scheduler][${config.key}] execution ${executionId} failed:`, err);
     await ScheduledRun.updateOne(
       { executionId },
       {
@@ -182,6 +224,7 @@ export async function runScheduledExamDailyQuiz(params: {
     ).catch(() => {});
     return {
       examCode,
+      paperCode: config.paperCode,
       executionId,
       quizDate,
       status: 'FAILED',

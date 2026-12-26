@@ -23,7 +23,10 @@ export async function GET(request: NextRequest) {
     .lean();
 
   const schedules = Object.values(EXAM_DAILY_SCHEDULERS).map((s) => ({
+    key: s.key,
+    label: s.label,
     examCode: s.examCode,
+    paperCode: s.paperCode,
     scheduleName: s.scheduleName,
     enabled: s.enabled,
     cron: s.cron,

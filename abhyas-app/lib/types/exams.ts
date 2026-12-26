@@ -64,16 +64,18 @@ export const EXAM_META: Record<ExamCode, ExamMeta> = {
   SEBI: {
     code: 'SEBI',
     name: 'SEBI',
-    fullName: 'SEBI Grade A',
-    tagline: 'Assistant Manager Preparation',
-    description: 'Dedicated workspace for SEBI Grade A exam preparation. Content modules are being rolled out separately.',
+    fullName: 'SEBI Grade A – IT',
+    tagline: 'Paper 2 – Information Technology (Phase I & Phase II)',
+    description: 'Exclusive IT technical preparation for SEBI Grade A Paper 2: Phase I (50 MCQs, A–E, 40 mins, +2/−0.5) & Phase II (100 MCQs, A–E, 180 mins, +1/−0.25). No non-IT papers.',
     icon: '📈',
     accentColor: '#10b981',
-    status: 'COMING_SOON',
+    status: 'ACTIVE',
     dashboardPath: '/sebi/dashboard',
     dailyQuizConfig: {
       questionCount: 50,
-      durationMinutes: 50,
+      durationMinutes: 40,
+      mcqCount: 50,
+      natCount: 0,
     },
   },
   RBI: {
@@ -634,4 +636,383 @@ export function getTreDayMode(dateStr: string): TreDayType {
   const anchorMs = Date.UTC(2026, 11, 25); // 2026-12-25 IST
   const diffDays = Math.floor((targetMs - anchorMs) / 86400000);
   return Math.abs(diffDays) % 2 === 0 ? 'MUSIC' : 'GENERAL';
+}
+
+/* ─── SEBI Grade A – IT Officer (Paper 2 ONLY: Phase I & Phase II) ─── */
+
+export type SebiPaperCode = 'SEBI_P1_P2' | 'SEBI_P2_P2';
+export type SebiCodingTier = 'SIMPLE' | 'MEDIUM' | 'HIGH';
+export type SebiCodingLanguage = 'python' | 'java' | 'cpp';
+
+export const SEBI_PAPER_CODES: SebiPaperCode[] = ['SEBI_P1_P2', 'SEBI_P2_P2'];
+
+export function isValidSebiPaperCode(v: unknown): v is SebiPaperCode {
+  return v === 'SEBI_P1_P2' || v === 'SEBI_P2_P2';
+}
+
+export const SEBI_PAPER_META: Record<
+  SebiPaperCode,
+  {
+    code: SebiPaperCode;
+    phaseLabel: string;
+    paperLabel: string;
+    shortLabel: string;
+    title: string;
+    format: 'MCQ_5_OPT' | 'CODING';
+    totalQuestions: number;
+    maxMarks: number;
+    durationMinutes: number;
+    cutoffPercent: number;
+    positiveMarks?: number;
+    negativeMarks?: number;
+    description: string;
+  }
+> = {
+  SEBI_P1_P2: {
+    code: 'SEBI_P1_P2',
+    phaseLabel: 'Phase I',
+    paperLabel: 'Paper 2 – Information Technology',
+    shortLabel: 'Phase I • Paper 2 (IT)',
+    title: 'SEBI Grade A – IT | Phase I – Paper 2',
+    format: 'MCQ_5_OPT',
+    totalQuestions: 50,
+    maxMarks: 100,
+    durationMinutes: 40,
+    cutoffPercent: 40,
+    positiveMarks: 2,
+    negativeMarks: 0.5,
+    description: '50 objective IT technical MCQs (5 options A–E) • +2.0 correct, −0.5 wrong • 40 minutes • 40% qualifying cutoff.',
+  },
+  SEBI_P2_P2: {
+    code: 'SEBI_P2_P2',
+    phaseLabel: 'Phase II',
+    paperLabel: 'Paper 2 – Information Technology (Objective MCQ)',
+    shortLabel: 'Phase II • Paper 2 (IT MCQs)',
+    title: 'SEBI Grade A – IT | Phase II – Paper 2',
+    format: 'MCQ_5_OPT',
+    totalQuestions: 100,
+    maxMarks: 100,
+    durationMinutes: 180,
+    cutoffPercent: 40,
+    positiveMarks: 1,
+    negativeMarks: 0.25,
+    description: '100 objective IT technical MCQs (5 options A–E) • +1.0 correct, −0.25 wrong • 180 minutes • 2/3rd Phase II weightage (verify 2026 detailed notification).',
+  },
+};
+
+export interface SebiSubjectDefinition {
+  code: string;
+  paperCode: SebiPaperCode;
+  name: string;
+  shortName: string;
+  icon: string;
+  color: string;
+  order: number;
+  weightPercent: number; // Official SEBI indicative weightage %
+  description: string;
+  topics: string[];
+}
+
+/**
+ * Official SEBI Grade A Phase I – Paper 2 (IT) syllabus & indicative weightage (Sum = 100% = 50 Qs):
+ * PROG (30%=15), DB (10%=5), SQL (10%=5), PYR (10%=5), ALGO (10%=5),
+ * NET (10%=5), SEC (10%=5), DW (5%=3/2 alt), SHELL (5%=2/3 alt).
+ * Zero GA, English, Quant, or Reasoning!
+ */
+export const SEBI_P1_SUBJECTS: SebiSubjectDefinition[] = [
+  {
+    code: 'PROG',
+    paperCode: 'SEBI_P1_P2',
+    name: 'Programming Concepts (Java / C / C++)',
+    shortName: 'Prog. (Java/C/C++)',
+    icon: '💻',
+    color: '#3b82f6',
+    order: 1,
+    weightPercent: 30,
+    description: 'Core Java, C, and C++ semantics, OOPs, memory, pointers, recursion, exceptions, and code-output tracing.',
+    topics: [
+      'Program control, loops, recursion, call stack & parameter passing (value/reference)',
+      'Scope, lifetime, storage classes, static/const/final, variable & function binding',
+      'Pointers, pointer arithmetic, arrays, strings, dynamic memory allocation (malloc/free/new/delete)',
+      'OOPs: Classes, objects, constructors/destructors, encapsulation, abstraction',
+      'Inheritance, polymorphism, method overloading vs overriding, virtual/pure virtual functions, interfaces',
+      'Exception handling, generics/templates, Java Collections, threads & garbage collection basics',
+      'Dry-run code output, compile-time vs runtime error identification & debugging snippets',
+    ],
+  },
+  {
+    code: 'DB',
+    paperCode: 'SEBI_P1_P2',
+    name: 'Database Concepts',
+    shortName: 'DB Concepts',
+    icon: '🗄️',
+    color: '#14b8a6',
+    order: 2,
+    weightPercent: 10,
+    description: 'ER modeling, relational algebra, tuple calculus, functional dependencies, normalization, indexing, and transactions.',
+    topics: [
+      'ER model, keys (primary, candidate, super, foreign), cardinality & integrity constraints',
+      'Relational model, relational algebra (selection, projection, join, division) & tuple relational calculus',
+      'Functional dependencies, attribute closure, minimal cover, 1NF/2NF/3NF/BCNF, lossless join & dependency preservation',
+      'File organization, B-tree & B+ tree indexing, clustered vs non-clustered indexes, hashing',
+      'ACID properties, transaction states, conflict/view serializability, 2PL, deadlocks, isolation levels & recovery',
+    ],
+  },
+  {
+    code: 'SQL',
+    paperCode: 'SEBI_P1_P2',
+    name: 'SQL Queries',
+    shortName: 'SQL Queries',
+    icon: '🧾',
+    color: '#06b6d4',
+    order: 3,
+    weightPercent: 10,
+    description: 'DDL/DML/DCL commands, joins, subqueries, views, aggregates, set operations, and query evaluation.',
+    topics: [
+      'SELECT, DISTINCT, WHERE, ORDER BY, LIMIT, ALTER, UPDATE, DELETE, TRUNCATE, DROP & VIEW',
+      'Inner Join, Left/Right/Full Outer Join, Self Join, Cross Join & NULL semantics',
+      'Aggregate functions (COUNT, SUM, AVG, MIN, MAX), GROUP BY & HAVING filtering',
+      'Set operations: UNION, UNION ALL, INTERSECT, EXCEPT / MINUS',
+      'Correlated & nested subqueries, IN/NOT IN, EXISTS/NOT EXISTS, ANY/ALL & window functions basics',
+    ],
+  },
+  {
+    code: 'PYR',
+    paperCode: 'SEBI_P1_P2',
+    name: 'Data Analytics Languages (Python / R)',
+    shortName: 'Python / R',
+    icon: '🐍',
+    color: '#8b5cf6',
+    order: 4,
+    weightPercent: 10,
+    description: 'Python & R data structures, regex, slicing, dataframes, file I/O, OOP basics, and analytics workflows.',
+    topics: [
+      'Python lists, tuples, dictionaries, sets, mutability, list/dict comprehensions & slicing',
+      'Functions, lambda, map/filter/reduce, decorators, generators, classes & exception handling',
+      'Regular expressions (re module), string formatting, CSV/JSON file import & export',
+      'Pandas/NumPy DataFrames: indexing, reshaping, merge/groupby, missing value handling',
+      'R fundamentals: vectors, factors, lists, matrices, data frames, apply family, ggplot/visualization & data mining basics',
+    ],
+  },
+  {
+    code: 'ALGO',
+    paperCode: 'SEBI_P1_P2',
+    name: 'Algorithms for Problem Solving',
+    shortName: 'Algorithms',
+    icon: '🧮',
+    color: '#22c55e',
+    order: 5,
+    weightPercent: 10,
+    description: 'Asymptotic complexity, recurrences, sorting/searching, greedy, dynamic programming, backtracking, and graph algorithms.',
+    topics: [
+      'Asymptotic notations (O, Ω, Θ), Master theorem & space/time complexity analysis',
+      'Searching & sorting: binary search, quick/merge/heap/insertion/counting/radix sort & stability',
+      'Greedy techniques: Huffman coding, fractional knapsack, activity selection, Prim & Kruskal MST',
+      'Dynamic programming (LCS, 0/1 knapsack, coin change, LIS, matrix chain) & divide-and-conquer',
+      'Backtracking, BFS/DFS, topological sort, Dijkstra, Bellman-Ford & pattern searching (KMP/Rabin-Karp)',
+    ],
+  },
+  {
+    code: 'NET',
+    paperCode: 'SEBI_P1_P2',
+    name: 'Networking Concepts',
+    shortName: 'Networking',
+    icon: '🌐',
+    color: '#0ea5e9',
+    order: 6,
+    weightPercent: 10,
+    description: 'OSI/TCP-IP stack, IPv4/IPv6 addressing, subnetting, routing, switching, transport & application protocols.',
+    topics: [
+      'OSI 7-layer vs TCP/IP model, hubs/switches/routers/gateways & transmission media',
+      'Data link layer: framing, CRC, Hamming, CSMA/CD, ARP, VLANs & flow control (SW/GBN/SR)',
+      'IPv4/IPv6 addressing, CIDR subnetting, supernetting, NAT, ICMP & packet fragmentation',
+      'Routing protocols: RIP (distance vector), OSPF (link state), BGP & switching basics',
+      'TCP vs UDP, 3-way handshake, congestion control, DNS, HTTP/HTTPS, REST/SOAP, SMTP, FTP & port numbers',
+    ],
+  },
+  {
+    code: 'SEC',
+    paperCode: 'SEBI_P1_P2',
+    name: 'Information & Cyber Security',
+    shortName: 'Cyber Security',
+    icon: '🛡️',
+    color: '#ef4444',
+    order: 7,
+    weightPercent: 10,
+    description: 'CIA triad, cryptography, PKI, SSL/TLS, firewalls, IDS/IPS, OWASP Top 10, auth protocols, and cyber governance.',
+    topics: [
+      'CIA triad, threat/vulnerability/risk concepts, authentication vs authorization, RBAC & MFA',
+      'Symmetric (AES, DES) vs asymmetric (RSA, ECC, Diffie-Hellman) cryptography, hashing (SHA-256) & digital signatures',
+      'PKI, X.509 certificates, SSL/TLS handshake, IPSec, VPN & SSH',
+      'Network defenses: stateful/stateless firewalls, DMZ, IDS/IPS, SIEM, proxy & DDoS mitigation',
+      'Web/app security (OWASP Top 10: SQLi, XSS, CSRF, SSRF, broken auth), phishing, ransomware & ISO 27001 / CERT-In basics',
+    ],
+  },
+  {
+    code: 'DW',
+    paperCode: 'SEBI_P1_P2',
+    name: 'Data Warehousing',
+    shortName: 'Data Warehouse',
+    icon: '🏗️',
+    color: '#f59e0b',
+    order: 8,
+    weightPercent: 5,
+    description: 'OLTP vs OLAP, ETL/ELT pipelines, star/snowflake schemas, data marts, SCD types, and OLAP cube operations.',
+    topics: [
+      'OLTP vs OLAP characteristics, data warehouse vs data lake vs data mart (Inmon vs Kimball)',
+      'ETL vs ELT architecture, staging area, data cleansing, transformation & metadata management',
+      'Dimensional modeling: fact & dimension tables, star, snowflake & galaxy (fact constellation) schemas',
+      'Slowly Changing Dimensions (SCD Type 1, 2, 3), surrogate keys & granularity',
+      'OLAP operations: roll-up, drill-down, slice, dice, pivot & MOLAP/ROLAP/HOLAP',
+    ],
+  },
+  {
+    code: 'SHELL',
+    paperCode: 'SEBI_P1_P2',
+    name: 'Shell Programming (Linux / Bash)',
+    shortName: 'Shell / Linux',
+    icon: '🐚',
+    color: '#a855f7',
+    order: 9,
+    weightPercent: 5,
+    description: 'UNIX/Linux commands, permissions, pipes/redirection, grep/awk/sed, shell scripting variables, loops & cron.',
+    topics: [
+      'File permissions (chmod/chown/umask), links (hard vs soft), processes (ps/kill/top) & filesystem hierarchy',
+      'Redirection (>, >>, <, 2>&1), pipes (|), tee, exit codes ($?) & command substitution',
+      'Text processing tools: grep, awk, sed, cut, sort, uniq, wc, tr, find & xargs',
+      'Bash scripting: shebang, variables, positional args ($1, $@, $#), conditionals, loops & functions',
+      'Environment variables, cron syntax, signals & basic Linux networking/storage commands',
+    ],
+  },
+];
+
+/**
+ * Official SEBI Grade A Phase II – Paper 2 (IT Objective MCQs, 2025 recruitment pattern)
+ * syllabus & weightage (Sum = 100% = 100 MCQs, 5 options A–E, +1.0 / −0.25, 180 mins).
+ * Covers DSA, Java/C++ output prediction, debugging, logic-flow completion, complexity, OOP & strings.
+ * Zero Descriptive English / non-IT content!
+ */
+export const SEBI_P2_SUBJECTS: SebiSubjectDefinition[] = [
+  {
+    code: 'DS',
+    paperCode: 'SEBI_P2_P2',
+    name: 'Data Structures',
+    shortName: 'Data Structures',
+    icon: '🌳',
+    color: '#10b981',
+    order: 1,
+    weightPercent: 40,
+    description: 'DSA MCQs: arrays, linked lists, stacks, queues, trees/BST/AVL, heaps, hashing, matrices, indexing & JSON object operations.',
+    topics: [
+      'Arrays, prefix sums, intervals, 2D matrices & index/address calculations',
+      'Singly/doubly linked lists, pointer tracing, cycle detection, reversal & merge bugs',
+      'Stacks (monotonic stack, balanced parens, infix/postfix eval) & Queues/Deques operations',
+      'Binary trees, traversals, BST validation/LCA/rotations & AVL balance factors',
+      'Heaps/priority queues (heapify, insert/delete trace), Hashing/probing, Matrices & JSON objects',
+    ],
+  },
+  {
+    code: 'ALGO',
+    paperCode: 'SEBI_P2_P2',
+    name: 'Algorithms',
+    shortName: 'Algorithms',
+    icon: '⚙️',
+    color: '#3b82f6',
+    order: 2,
+    weightPercent: 30,
+    description: 'Time/space complexity, sorting/searching trace, greedy, DP, backtracking, divide & conquer, logic-flow completion & debugging.',
+    topics: [
+      'Time & space complexity analysis, recurrences, Master theorem & amortized bounds',
+      'Sorting & searching dry runs (binary search, quick/merge/heap/insertion/counting sort, stability)',
+      'Greedy algorithms (activity selection, Huffman, MST Prim/Kruskal, fractional knapsack) & logic-flow completion',
+      'Dynamic programming (knapsack, LCS/LIS, edit distance, coin change, MCM) table trace & debugging',
+      'Backtracking, Divide & Conquer (inversion count), BFS/DFS/shortest-path & pattern searching',
+    ],
+  },
+  {
+    code: 'OOP',
+    paperCode: 'SEBI_P2_P2',
+    name: 'Object-Oriented Programming',
+    shortName: 'OOP Concepts',
+    icon: '🧩',
+    color: '#8b5cf6',
+    order: 3,
+    weightPercent: 20,
+    description: 'Java & C++ code output prediction, debugging/error identification, abstraction, encapsulation, inheritance & polymorphism.',
+    topics: [
+      'Java & C++ code output prediction: constructors, destructors, static/final/const & init order',
+      'Inheritance, polymorphism, method overloading vs overriding, virtual/pure virtual & dynamic dispatch',
+      'Encapsulation, abstraction, interfaces vs abstract classes, access modifiers & object slicing',
+      'Debugging & error identification: compile-time vs runtime errors, exceptions, references/pointers & memory',
+    ],
+  },
+  {
+    code: 'STR',
+    paperCode: 'SEBI_P2_P2',
+    name: 'String Manipulation',
+    shortName: 'Strings & Regex',
+    icon: '🔤',
+    color: '#f59e0b',
+    order: 4,
+    weightPercent: 10,
+    description: 'Substring/length ops, regex matching, string search, parsing edge cases & output prediction.',
+    topics: [
+      'Substring, slicing, length, mutability (Java String vs StringBuilder, C++ std::string, Python str)',
+      'Regular expressions (regex matching, quantifiers, groups, boundary anchors) output prediction',
+      'String searching (naive, KMP LPS array, Rabin-Karp hashing), anagrams & palindrome logic',
+    ],
+  },
+];
+
+export const SEBI_ALL_SUBJECTS: SebiSubjectDefinition[] = [
+  ...SEBI_P1_SUBJECTS,
+  ...SEBI_P2_SUBJECTS,
+];
+
+export const SEBI_SUBJECT_BY_PAPER_AND_CODE: Record<string, SebiSubjectDefinition> = Object.fromEntries(
+  SEBI_ALL_SUBJECTS.map((s) => [`${s.paperCode}:${s.code}`, s])
+);
+
+/**
+ * Exact daily counts for SEBI Phase I Paper 2 (50 MCQs, 100 marks):
+ * Alternates DW (3/2) & SHELL (2/3) by day parity so average weightage is EXACTLY 5.0% each!
+ */
+export function getSebiP1DailyCounts(quizDate: string): { code: string; count: number }[] {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(quizDate);
+  const dayNum = m ? Math.floor(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) / 86400000) : 0;
+  const dwExtra = Math.abs(dayNum) % 2 === 0;
+  return [
+    { code: 'PROG', count: 15 },  // 30%
+    { code: 'DB', count: 5 },     // 10%
+    { code: 'SQL', count: 5 },    // 10%
+    { code: 'PYR', count: 5 },    // 10%
+    { code: 'ALGO', count: 5 },   // 10%
+    { code: 'NET', count: 5 },    // 10%
+    { code: 'SEC', count: 5 },    // 10%
+    { code: 'DW', count: dwExtra ? 3 : 2 },    // ~5%
+    { code: 'SHELL', count: dwExtra ? 2 : 3 }, // ~5%
+  ];
+}
+
+/**
+ * Exact daily counts for SEBI Phase II Paper 2 (100 Objective MCQs, 5 options A–E, 100 marks, 180 mins):
+ * Follows official 2025 recruitment weightage: DS 40% (40), ALGO 30% (30), OOP 20% (20), STR 10% (10).
+ */
+export function getSebiP2DailyCounts(): { code: 'DS' | 'ALGO' | 'OOP' | 'STR'; count: number }[] {
+  return [
+    { code: 'DS', count: 40 },   // 40%
+    { code: 'ALGO', count: 30 }, // 30%
+    { code: 'OOP', count: 20 },  // 20%
+    { code: 'STR', count: 10 },  // 10%
+  ];
+}
+
+/**
+ * @deprecated Kept solely for type compatibility with legacy archived coding drafts.
+ */
+export interface SebiP2ProblemSlot {
+  slotIndex: number;
+  tier: SebiCodingTier;
+  maxMarks: 10 | 20 | 30;
+  subjectCode: 'DS' | 'ALGO' | 'OOP' | 'STR';
 }

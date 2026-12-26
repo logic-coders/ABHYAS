@@ -31,19 +31,37 @@ const NVIDIA_API_URL = 'https://integrate.api.nvidia.com/v1/chat/completions';
  */
 export function safeJsonParse<T>(raw: string): T {
   let jsonStr = raw.trim();
-  const m = jsonStr.match(/\[[\s\S]*\]/) || jsonStr.match(/\{[\s\S]*\}/);
-  if (m) jsonStr = m[0];
+  // Strip optional markdown code fences first
+  const fence = jsonStr.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  if (fence) jsonStr = fence[1].trim();
 
+  // Try parsing directly first (preserves JSON objects containing nested arrays!)
   try {
     return JSON.parse(jsonStr) as T;
+  } catch {}
+
+  // Pick whichever outer delimiter ({ or [) appears FIRST so objects with nested arrays aren't sliced
+  const firstObj = jsonStr.indexOf('{');
+  const firstArr = jsonStr.indexOf('[');
+  let extracted = jsonStr;
+  if (firstObj !== -1 && (firstArr === -1 || firstObj < firstArr)) {
+    const lastObj = jsonStr.lastIndexOf('}');
+    if (lastObj > firstObj) extracted = jsonStr.slice(firstObj, lastObj + 1);
+  } else if (firstArr !== -1) {
+    const lastArr = jsonStr.lastIndexOf(']');
+    if (lastArr > firstArr) extracted = jsonStr.slice(firstArr, lastArr + 1);
+  }
+
+  try {
+    return JSON.parse(extracted) as T;
   } catch (err1: any) {
     try {
       // Fix unescaped backslashes (e.g. \sqrt, \frac, \theta, \times) and trailing commas
-      const fixed = jsonStr
-        .replace(/\\(?!["\\/bfnrtu]|u[0-9a-fA-F]{4})/g, '\\\\')
+      const fixed = extracted
+        .replace(/\\(?!["\\/bfnrt]|u[0-9a-fA-F]{4})/g, '\\\\')
         .replace(/,\s*([\]}])/g, '$1');
       return JSON.parse(fixed) as T;
-    } catch (err2: any) {
+    } catch {
       throw new Error(`Failed to parse AI JSON response: ${err1.message}`);
     }
   }

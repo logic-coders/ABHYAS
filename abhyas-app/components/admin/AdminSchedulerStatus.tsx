@@ -3,7 +3,10 @@
 import { useState, useEffect } from 'react';
 
 interface ScheduleEntry {
+  key: string;
+  label: string;
   examCode: string;
+  paperCode: string;
   scheduleName: string;
   enabled: boolean;
   cron: string;
@@ -13,6 +16,7 @@ interface ScheduleEntry {
 interface ScheduledRunEntry {
   executionId: string;
   examCode: string;
+  paperCode?: string;
   quizDate: string;
   status: string;
   startedAt: string;
@@ -54,11 +58,15 @@ export default function AdminSchedulerStatus() {
 
       <div className="sched-grid">
         {schedules.map((s) => {
-          const lastRun = recentRuns.find((r) => r.examCode === s.examCode);
+          const lastRun = recentRuns.find(
+            (r) =>
+              r.examCode === s.examCode &&
+              (r.paperCode || 'DEFAULT') === (s.paperCode || 'DEFAULT')
+          );
           return (
-            <div key={s.examCode} className={`sched-item ${s.enabled ? 'is-on' : 'is-off'}`}>
+            <div key={s.key || s.scheduleName} className={`sched-item ${s.enabled ? 'is-on' : 'is-off'}`}>
               <div className="si-top">
-                <span className="si-exam">{s.examCode}</span>
+                <span className="si-exam">{s.label || s.examCode}</span>
                 <span className={`si-pill ${s.enabled ? 'on' : 'off'}`}>
                   {s.enabled ? 'AUTO ON' : 'READY'}
                 </span>
@@ -117,7 +125,7 @@ export default function AdminSchedulerStatus() {
         }
         .sched-grid {
           display: grid;
-          grid-template-columns: repeat(4, minmax(0, 1fr));
+          grid-template-columns: repeat(5, minmax(0, 1fr));
           gap: 0.55rem;
         }
         .sched-item {

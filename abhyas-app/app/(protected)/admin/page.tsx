@@ -3,10 +3,11 @@
 import { useState } from 'react';
 import AdminTreDailyManager from '@/components/admin/AdminTreDailyManager';
 import AdminGateDailyManager from '@/components/admin/AdminGateDailyManager';
+import AdminSebiDailyManager from '@/components/admin/AdminSebiDailyManager';
 import AdminSchedulerStatus from '@/components/admin/AdminSchedulerStatus';
 import UserApprovals from '@/components/profile/UserApprovals';
 
-type AdminTab = 'streak' | 'gate-daily' | 'users';
+type AdminTab = 'streak' | 'gate-daily' | 'sebi-daily' | 'users';
 
 export default function AdminPage() {
   const [activeTab, setActiveTab] = useState<AdminTab>('gate-daily');
@@ -50,6 +51,17 @@ export default function AdminPage() {
         <button
           type="button"
           role="tab"
+          aria-selected={activeTab === 'sebi-daily'}
+          className={`tab-btn ${activeTab === 'sebi-daily' ? 'active' : ''}`}
+          onClick={() => setActiveTab('sebi-daily')}
+        >
+          <span className="tab-icon">🏛️</span>
+          <span className="tab-label-full">SEBI IT Papers</span>
+          <span className="tab-label-short">SEBI IT</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
           aria-selected={activeTab === 'users'}
           className={`tab-btn ${activeTab === 'users' ? 'active' : ''}`}
           onClick={() => setActiveTab('users')}
@@ -62,6 +74,7 @@ export default function AdminPage() {
 
       {activeTab === 'streak' && <AdminTreDailyManager />}
       {activeTab === 'gate-daily' && <AdminGateDailyManager />}
+      {activeTab === 'sebi-daily' && <AdminSebiDailyManager />}
       {activeTab === 'users' && <UserApprovals />}
 
       <style jsx>{`
@@ -150,8 +163,8 @@ export default function AdminPage() {
 
           .admin-tabs {
             display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 0.4rem;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 0.3rem;
             margin-bottom: 1.25rem;
             padding: 0.3rem;
             border: 1px solid var(--border-subtle);
@@ -162,8 +175,8 @@ export default function AdminPage() {
           .tab-btn {
             flex-direction: column;
             gap: 0.15rem;
-            padding: 0.55rem 0.35rem;
-            font-size: 0.75rem;
+            padding: 0.5rem 0.25rem;
+            font-size: 0.7rem;
             min-width: 0;
             white-space: normal;
             text-align: center;

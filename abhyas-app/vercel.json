@@ -16,6 +16,22 @@
           "type": "schedule/v1beta"
         }
       ]
+    },
+    "app/api/schedules/daily-sebi-p1/route.ts": {
+      "maxDuration": 300,
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ]
+    },
+    "app/api/schedules/daily-sebi-p2/route.ts": {
+      "maxDuration": 300,
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ]
     }
   },
   "schedules": {
@@ -28,6 +44,16 @@
       "schedule": "0 5 * * *",
       "timezone": "Asia/Kolkata",
       "function": "api/schedules/daily-tre"
+    },
+    "daily-quiz-sebi-p1": {
+      "schedule": "0 5 * * *",
+      "timezone": "Asia/Kolkata",
+      "function": "api/schedules/daily-sebi-p1"
+    },
+    "daily-quiz-sebi-p2": {
+      "schedule": "0 5 * * *",
+      "timezone": "Asia/Kolkata",
+      "function": "api/schedules/daily-sebi-p2"
     }
   }
 }

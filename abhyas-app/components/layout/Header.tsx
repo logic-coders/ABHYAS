@@ -32,11 +32,15 @@ export default function Header() {
     pathname?.startsWith('/gate/quiz/') && pathname !== '/gate/quiz' && !pathname.endsWith('/result');
   const isTreQuizAttempt =
     pathname?.startsWith('/tre/quiz/') && pathname !== '/tre/quiz' && !pathname.endsWith('/result');
+  const isSebiAttempt =
+    (pathname?.startsWith('/sebi/phase1/') || pathname?.startsWith('/sebi/phase2/')) &&
+    !pathname.endsWith('/result');
   if (
     pathname?.startsWith('/exam') ||
     (pathname?.startsWith('/quiz/') && pathname !== '/quiz') ||
     isGateQuizAttempt ||
-    isTreQuizAttempt
+    isTreQuizAttempt ||
+    isSebiAttempt
   ) {
     return null;
   }
@@ -100,7 +104,29 @@ export default function Header() {
       );
     }
 
-    // SEBI / RBI — strictly isolated dashboards
+    if (activeExam === 'SEBI') {
+      return (
+        <>
+          <li className="desktop-only">
+            <Link href="/sebi/dashboard" className={`nav-link ${pathname === '/sebi/dashboard' ? 'active' : ''}`}>
+              Dashboard
+            </Link>
+          </li>
+          <li className="desktop-only">
+            <Link href="/sebi/practice" className={`nav-link ${pathname?.startsWith('/sebi/practice') ? 'active' : ''}`}>
+              Practice
+            </Link>
+          </li>
+          <li className="desktop-only">
+            <Link href="/sebi/quiz" className={`nav-link ${pathname?.startsWith('/sebi/quiz') ? 'active' : ''}`}>
+              Quiz
+            </Link>
+          </li>
+        </>
+      );
+    }
+
+    // RBI — strictly isolated dashboard
     return (
       <li className="desktop-only">
         <Link
@@ -250,6 +276,19 @@ export default function Header() {
                             onClick={() => {
                               setDropdownOpen(false);
                               router.push('/gate/practice');
+                            }}
+                          >
+                            <svg className="dropdown-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+                            <span>Practice &amp; History</span>
+                          </button>
+                        )}
+                        {activeExam === 'SEBI' && (
+                          <button
+                            type="button"
+                            className="dropdown-item"
+                            onClick={() => {
+                              setDropdownOpen(false);
+                              router.push('/sebi/practice');
                             }}
                           >
                             <svg className="dropdown-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>

@@ -15,6 +15,7 @@ const QuizAttemptSchema = new mongoose.Schema({
   id: { type: String, required: true, unique: true },
   userId: { type: String, required: true, index: true },
   examCode: { type: String, enum: ['TRE', 'GATE', 'SEBI', 'RBI'], required: true, index: true },
+  paperCode: { type: String, default: 'DEFAULT', index: true },
   dailyQuizId: { type: String, required: true, index: true },
   quizDate: { type: String, required: true }, // YYYY-MM-DD (IST)
   quizTitle: { type: String, required: true },
@@ -37,9 +38,13 @@ const QuizAttemptSchema = new mongoose.Schema({
   unansweredCount: { type: Number, default: 0 },
   markedForReviewCount: { type: Number, default: 0 },
   score: { type: Number, default: 0 },
+  maxScore: { type: Number, default: 0 },
+  negativeMarks: { type: Number, default: 0 },
   percentage: { type: Number, default: 0 },
   // Server-persisted draft state so refreshing never loses answers or resets the holistic timer
   draftAnswers: { type: Map, of: String, default: () => new Map() },
+  codingLanguages: { type: Map, of: String, default: () => new Map() },
+  codingEvaluations: { type: Map, of: mongoose.Schema.Types.Mixed, default: () => new Map() },
   markedQuestionNumbers: [{ type: Number }],
   visitedQuestionNumbers: [{ type: Number }],
   subjectBreakdown: [SubjectBreakdownItemSchema],
@@ -48,6 +53,7 @@ const QuizAttemptSchema = new mongoose.Schema({
 
 QuizAttemptSchema.index({ userId: 1, examCode: 1, startedAt: -1 });
 QuizAttemptSchema.index({ userId: 1, examCode: 1, dailyQuizId: 1, status: 1 });
+QuizAttemptSchema.index({ userId: 1, examCode: 1, paperCode: 1, quizDate: -1 });
 
 export const QuizAttempt =
   mongoose.models.QuizAttempt ||

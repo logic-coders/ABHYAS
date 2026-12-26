@@ -4,6 +4,7 @@ const ScheduledRunSchema = new mongoose.Schema({
   executionId: { type: String, required: true, unique: true, index: true },
   scheduleName: { type: String, required: true },
   examCode: { type: String, enum: ['TRE', 'GATE', 'SEBI', 'RBI'], required: true, index: true },
+  paperCode: { type: String, default: 'DEFAULT', index: true },
   quizDate: { type: String, required: true, index: true }, // YYYY-MM-DD (IST)
   status: {
     type: String,
