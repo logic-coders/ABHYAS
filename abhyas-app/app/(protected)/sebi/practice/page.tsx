@@ -349,7 +349,7 @@ function SebiPracticeContent() {
         .ff :global(.form-select) { width: 100%; min-width: 0; padding: 0.55rem 2rem 0.55rem 0.7rem; font-size: 0.82rem; }
         .err { padding: 0.8rem; border-radius: 8px; background: var(--color-incorrect-bg); color: var(--color-incorrect); margin-bottom: 1rem; }
         .empty { padding: 2rem; text-align: center; background: var(--bg-card); border: 1px dashed var(--border-medium); border-radius: 10px; color: var(--text-secondary); }
-        .twrap { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 10px; overflow: hidden; }
+        .twrap { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 10px; overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
         .tbl { width: 100%; border-collapse: collapse; text-align: left; }
         .tbl th { font-size: 0.7rem; text-transform: uppercase; color: var(--text-muted); padding: 0.7rem 0.8rem; border-bottom: 1px solid var(--border-subtle); }
         .tbl td { padding: 0.7rem 0.8rem; border-bottom: 1px solid var(--border-subtle); font-size: 0.84rem; vertical-align: middle; }
@@ -362,10 +362,10 @@ function SebiPracticeContent() {
         .ac { text-align: right; white-space: nowrap; }
         .bm { background: none; border: none; color: #f59e0b; font-size: 1rem; cursor: pointer; margin-right: 0.3rem; }
         .op { padding: 0.32rem 0.65rem; border-radius: 6px; border: 1px solid rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.14); color: #34d399; font-size: 0.75rem; font-weight: 700; cursor: pointer; }
-        .std { padding: 1rem !important; background: rgba(255, 255, 255, 0.015); }
-        .stem { white-space: pre-wrap; font-size: 0.92rem; line-height: 1.55; margin-bottom: 0.75rem; }
-        .opts { display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 0.75rem; }
-        .opb { display: flex; gap: 0.5rem; text-align: left; padding: 0.6rem 0.8rem; border-radius: 6px; border: 1.5px solid var(--border-subtle); background: var(--bg-glass); color: var(--text-primary); font-family: inherit; cursor: pointer; }
+        .std { padding: 1rem !important; background: rgba(255, 255, 255, 0.015); max-width: 100%; }
+        .stem { white-space: pre-wrap; font-size: 0.92rem; line-height: 1.55; margin-bottom: 0.75rem; min-width: 0; overflow-wrap: anywhere; }
+        .opts { display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 0.75rem; min-width: 0; }
+        .opb { display: flex; gap: 0.5rem; text-align: left; padding: 0.65rem 0.8rem; min-height: 44px; border-radius: 6px; border: 1.5px solid var(--border-subtle); background: var(--bg-glass); color: var(--text-primary); font-family: inherit; cursor: pointer; min-width: 0; overflow-wrap: anywhere; }
         .opb.p { border-color: #10b981; background: rgba(16, 185, 129, 0.14); }
         .opb.r { border-color: #22c55e; background: rgba(34, 197, 94, 0.14); }
         .opb.w { border-color: #ef4444; background: rgba(239, 68, 68, 0.12); }
@@ -385,9 +385,15 @@ function SebiPracticeContent() {
           .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0.7rem; }
           .span2 { grid-column: span 2; }
           .hm, .tbl th:first-child, .tbl td.c { display: none; }
+          .tbl td { padding: 0.65rem 0.6rem; }
           .mchips { display: flex; }
-          .ac { display: flex; flex-direction: column; align-items: flex-end; gap: 0.3rem; }
-          .bm { margin-right: 0; }
+          .ac { display: flex; flex-direction: column; align-items: flex-end; gap: 0.35rem; }
+          .op { min-height: 36px; padding: 0.35rem 0.7rem; }
+          .bm { margin-right: 0; min-width: 32px; min-height: 32px; }
+          .std { padding: 0.8rem 0.65rem !important; }
+          .pager { flex-direction: column; align-items: stretch; text-align: center; }
+          .pager div { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+          .pager :global(.btn) { width: 100%; justify-content: center; }
         }
       `}</style>
     </div>

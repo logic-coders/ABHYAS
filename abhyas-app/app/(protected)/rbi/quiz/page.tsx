@@ -340,16 +340,22 @@ function RbiQuizArenaContent() {
         .hitem { display: flex; justify-content: space-between; gap: 0.5rem; padding: 0.6rem 0.8rem; border-radius: 7px; background: var(--bg-glass); border: 1px solid var(--border-subtle); text-decoration: none; color: inherit; font-size: 0.82rem; }
 
         @media (max-width: 860px) {
+          .mb-left { min-width: 0; width: 100%; }
           .mb-right { flex: 1 1 auto; width: 100%; border-left: none; border-top: 1px solid var(--border-subtle); padding-left: 0; padding-top: 1.15rem; }
           .cal-box { max-width: 340px; padding: 0.9rem; }
           .b-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
         @media (max-width: 580px) {
-          .b-grid { grid-template-columns: 1fr; }
-          .mock-banner { padding: 1.15rem; }
+          .b-grid { grid-template-columns: minmax(0, 1fr); }
+          .mb-left { min-width: 0; width: 100%; }
+          .mock-banner { padding: 1.05rem; }
+          .cfg-row input[type="number"] { width: 100%; max-width: 110px; }
           .stats-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
           .stats-row div { min-width: 0; padding: 0.45rem 0.25rem; }
-          :global(.cta-btn) { width: 100%; }
+          :global(.cta-btn) { width: 100%; min-height: 46px; }
+          .builder, .hist { padding: 1rem; }
+          .ff { min-width: 0; }
+          .ff :global(.form-select) { width: 100%; min-width: 0; }
           .hitem { flex-direction: column; }
         }
       `}</style>

@@ -245,7 +245,7 @@ export default function RbiEssaySessionPage() {
           .vgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
           .vi { padding: 0.5rem; border-radius: 6px; background: var(--bg-card); } .vi small { display: block; color: var(--text-muted); }
           .model { white-space: pre-wrap; line-height: 1.65; margin: 0; }
-          @media (max-width: 720px) { .pgrid, .two, .vgrid { grid-template-columns: 1fr; } .hero { flex-direction: column; text-align: center; } .hacts { justify-content: center; } }
+          @media (max-width: 720px) { .pgrid, .two, .vgrid { grid-template-columns: minmax(0, 1fr); } .hero { flex-direction: column; text-align: center; padding: 1rem; } .hacts { justify-content: center; width: 100%; } .hacts :global(.btn) { flex: 1; } .card { padding: 1rem; } }
         `}</style>
       </div>
     );
@@ -314,28 +314,38 @@ export default function RbiEssaySessionPage() {
       )}
 
       <style jsx>{`
-        .wshell { min-height: 100vh; display: flex; flex-direction: column; background: var(--bg-primary); }
+        .wshell { min-height: 100vh; display: flex; flex-direction: column; background: var(--bg-primary); padding-bottom: env(safe-area-inset-bottom, 0px); overflow-x: clip; }
         .wtop { position: sticky; top: 0; z-index: 40; display: flex; justify-content: space-between; align-items: center; gap: 0.7rem; padding: 0.65rem 1.2rem; background: var(--header-bg); border-bottom: 1px solid var(--border-medium); flex-wrap: wrap; }
-        .wl, .wr { display: flex; align-items: center; gap: 0.6rem; }
-        .wb { background: #d97706; color: #fff; font-size: 0.68rem; font-weight: 800; padding: 0.22rem 0.5rem; border-radius: 5px; }
+        .wl, .wr { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
+        .wb { background: #d97706; color: #fff; font-size: 0.68rem; font-weight: 800; padding: 0.22rem 0.5rem; border-radius: 5px; flex-shrink: 0; }
         .sv { font-size: 0.72rem; color: var(--text-muted); }
         .tm { background: #451a03; border: 1px solid #f59e0b; padding: 0.2rem 0.65rem; border-radius: 6px; color: #fff; text-align: center; }
         .tm span { display: block; font-size: 0.5rem; font-weight: 700; opacity: 0.8; } .tm strong { font-family: monospace; font-size: 0.9rem; }
-        .wbody { max-width: 960px; width: 100%; margin: 0 auto; padding: 1.25rem; display: flex; flex-direction: column; gap: 0.85rem; flex: 1; }
+        .wbody { max-width: 960px; width: 100%; margin: 0 auto; padding: 1.25rem; display: flex; flex-direction: column; gap: 0.85rem; flex: 1; min-width: 0; }
         .err { padding: 0.7rem; border-radius: 8px; background: var(--color-incorrect-bg); color: var(--color-incorrect); }
         .etabs { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-        .et { padding: 0.5rem 0.85rem; border-radius: 8px; border: 1px solid var(--border-medium); background: var(--bg-card); color: var(--text-secondary); font-family: inherit; font-weight: 700; cursor: pointer; }
+        .et { padding: 0.5rem 0.85rem; min-height: 40px; border-radius: 8px; border: 1px solid var(--border-medium); background: var(--bg-card); color: var(--text-secondary); font-family: inherit; font-weight: 700; cursor: pointer; }
         .et.on { background: rgba(245, 158, 11, 0.16); border-color: #f59e0b; color: #fbbf24; }
-        .prompt-card { background: var(--bg-card); border: 1px solid var(--border-medium); border-radius: 10px; padding: 1.1rem; }
+        .prompt-card { background: var(--bg-card); border: 1px solid var(--border-medium); border-radius: 10px; padding: 1.1rem; min-width: 0; }
         .dom { font-size: 0.68rem; font-weight: 800; color: #f59e0b; text-transform: uppercase; }
         .prompt-card h2 { font-size: 1.18rem; margin: 0.2rem 0 0.35rem; } .prompt-card p { margin: 0; font-size: 0.9rem; color: var(--text-secondary); line-height: 1.5; }
-        .editor { width: 100%; min-height: 360px; flex: 1; padding: 1rem; border-radius: 10px; border: 1.5px solid var(--border-medium); background: var(--bg-card); color: var(--text-primary); font-family: inherit; font-size: 0.98rem; line-height: 1.7; resize: vertical; }
+        .editor { width: 100%; min-height: 360px; flex: 1; padding: 1rem; border-radius: 10px; border: 1.5px solid var(--border-medium); background: var(--bg-card); color: var(--text-primary); font-family: inherit; font-size: 16px; line-height: 1.7; resize: vertical; }
         .wfoot { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--text-muted); flex-wrap: wrap; gap: 0.4rem; }
         .ok { color: #4ade80; }
         .modal-bg { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72); z-index: 200; display: flex; align-items: center; justify-content: center; padding: 1rem; }
         .modal { background: var(--modal-bg); border: 1px solid var(--border-medium); border-radius: 16px; padding: 1.5rem; max-width: 440px; width: 100%; text-align: center; }
         .msub { font-size: 0.85rem; color: var(--text-secondary); margin: 0.45rem 0 1.2rem; }
         .macts { display: flex; gap: 0.6rem; justify-content: center; flex-wrap: wrap; }
+        @media (max-width: 640px) {
+          .wtop { padding: 0.55rem 0.8rem; gap: 0.5rem; }
+          .wl { flex: 1 1 100%; justify-content: space-between; }
+          .wr { width: 100%; justify-content: space-between; }
+          .wr :global(.btn) { flex: 1; justify-content: center; }
+          .wbody { padding: 0.85rem; }
+          .editor { min-height: 260px; }
+          .macts { flex-direction: column-reverse; }
+          .macts :global(.btn) { width: 100%; }
+        }
       `}</style>
     </div>
   );

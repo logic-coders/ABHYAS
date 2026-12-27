@@ -165,7 +165,7 @@ export default function RbiEssaysHubPage() {
           <div className="glass-card panel">
             <div className="ptop">
               <h2>17-Domain Topic Bank ({visiblePrompts.length} topics)</h2>
-              <select className="form-select" style={{ width: 'auto', minWidth: '220px' }} value={domainFilter} onChange={(e) => setDomainFilter(e.target.value)}>
+              <select className="form-select dom-sel" value={domainFilter} onChange={(e) => setDomainFilter(e.target.value)}>
                 <option value="ALL">All 17 Domains</option>
                 {data.domains.map((dom: string) => <option key={dom} value={dom}>{dom}</option>)}
               </select>
@@ -249,10 +249,17 @@ export default function RbiEssaysHubPage() {
         .hr-right { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
         .st { font-size: 0.8rem; font-weight: 800; color: #fbbf24; }
 
+        .dom-sel { width: auto; min-width: 220px; max-width: 100%; }
         @media (max-width: 768px) {
+          .panel, .drow { padding: 1rem; }
           .tabs, .rubric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-          .tgrid { grid-template-columns: 1fr; }
+          .tgrid { grid-template-columns: minmax(0, 1fr); }
+          .dom-sel { width: 100%; min-width: 0; }
+          .cfg input { width: 100%; }
+          .cfg label { flex: 1 1 120px; }
           .macts :global(.btn) { width: 100%; justify-content: center; }
+          .dacts { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+          .dacts :global(.btn), .dbtn { width: 100%; justify-content: center; text-align: center; }
         }
       `}</style>
     </div>

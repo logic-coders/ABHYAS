@@ -176,7 +176,7 @@ html {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   max-width: 100%;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 body {
@@ -186,7 +186,8 @@ body {
   line-height: 1.6;
   min-height: 100vh;
   max-width: 100%;
-  overflow-x: hidden;
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
   transition: background-color 0.25s ease, color 0.25s ease;
 }
 
@@ -194,6 +195,12 @@ body {
 img, video, canvas, svg {
   max-width: 100%;
   height: auto;
+}
+
+pre {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 p, h1, h2, h3, h4, h5, h6, a, span, div, li, td, th {
@@ -715,29 +722,40 @@ a:hover {
   .desktop-only {
     display: none !important;
   }
-  
+
+  /* Prevent iOS Safari auto-zoom on form controls & eliminate select overflow */
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+    max-width: 100%;
+    min-width: 0;
+  }
+
   body {
-    padding-bottom: 95px !important; /* Space for floating Mobile Bottom Nav */
-    overflow-x: hidden;
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+    overflow-x: clip;
   }
 
   .header-inner {
-    padding: 0 1rem !important;
+    padding: 0 0.85rem !important;
+    gap: 0.5rem;
   }
 
   .container {
-    padding-left: 1rem !important;
-    padding-right: 1rem !important;
+    padding-left: 0.85rem !important;
+    padding-right: 0.85rem !important;
   }
 
   .page-wrapper {
-    padding-bottom: 2rem;
+    padding-top: 1.15rem !important;
+    padding-bottom: 2rem !important;
   }
 
   .toast {
-    left: 1rem;
-    right: 1rem;
-    bottom: 96px;
+    left: 0.85rem;
+    right: 0.85rem;
+    bottom: calc(92px + env(safe-area-inset-bottom, 0px));
     text-align: center;
   }
 }

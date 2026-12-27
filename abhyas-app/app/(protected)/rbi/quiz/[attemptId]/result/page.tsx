@@ -186,8 +186,11 @@ export default function RbiResultPage() {
         .copt.r { border-color: #22c55e; background: rgba(34, 197, 94, 0.12); } .copt.w { border-color: #ef4444; background: rgba(239, 68, 68, 0.1); }
         .copt span { flex: 1; } .copt em { font-style: normal; font-size: 0.7rem; font-weight: 800; color: #4ade80; } .copt.w em { color: #f87171; }
         @media (max-width: 700px) {
-          .hero { flex-direction: column; text-align: center; } .pills, .hacts { justify-content: center; } .hacts :global(.btn) { width: 100%; }
-          .sgrid { grid-template-columns: 1fr; } .csum { flex-wrap: wrap; } .cp { flex-basis: 100%; white-space: normal; } .cm { margin-left: auto; }
+          .hero { flex-direction: column; text-align: center; padding: 1.15rem 0.95rem; } .pills, .hacts { justify-content: center; } .hacts :global(.btn) { width: 100%; }
+          .hmeta { min-width: 0; width: 100%; }
+          .mstats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+          .sgrid { grid-template-columns: minmax(0, 1fr); } .csum { flex-wrap: wrap; } .cp { flex-basis: 100%; white-space: normal; } .cm { margin-left: auto; }
+          .cstem, .copt span { overflow-wrap: anywhere; }
         }
       `}</style>
     </div>

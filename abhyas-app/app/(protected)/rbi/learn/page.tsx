@@ -257,9 +257,12 @@ export default function RbiLearnPage() {
 
         @media (max-width: 768px) {
           .tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-          .ex-grid { grid-template-columns: 1fr; }
+          .picker :global(.form-select) { min-width: 0; width: 100%; }
+          .gcard { padding: 1rem; }
+          .diag { font-size: 0.74rem; padding: 0.7rem; }
+          .ex-grid { grid-template-columns: minmax(0, 1fr); }
           .p-acts { width: 100%; }
-          .p-acts :global(.btn), .done-btn { flex: 1; text-align: center; justify-content: center; }
+          .p-acts :global(.btn), .done-btn { flex: 1; text-align: center; justify-content: center; min-height: 40px; }
         }
       `}</style>
     </div>

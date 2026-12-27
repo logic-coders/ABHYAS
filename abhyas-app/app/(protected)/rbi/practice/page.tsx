@@ -223,7 +223,7 @@ export default function RbiPracticePage() {
         .ff { display: flex; flex-direction: column; gap: 0.2rem; }
         .ff label { font-size: 0.66rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
         .empty { padding: 2rem; text-align: center; background: var(--bg-card); border: 1px dashed var(--border-medium); border-radius: 10px; color: var(--text-secondary); }
-        .twrap { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 10px; overflow: hidden; }
+        .twrap { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 10px; overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
         .tbl { width: 100%; border-collapse: collapse; text-align: left; }
         .tbl th { font-size: 0.7rem; text-transform: uppercase; color: var(--text-muted); padding: 0.7rem 0.8rem; border-bottom: 1px solid var(--border-subtle); }
         .tbl td { padding: 0.7rem 0.8rem; border-bottom: 1px solid var(--border-subtle); font-size: 0.84rem; vertical-align: middle; }
@@ -246,9 +246,16 @@ export default function RbiPracticePage() {
 
         @media (max-width: 768px) {
           .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sc.acc { grid-column: span 2; }
-          .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+          .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0.7rem; }
+          .ff { min-width: 0; }
+          .ff :global(.form-select) { width: 100%; min-width: 0; }
           .hm, .tbl th:first-child, .tbl td.c { display: none; }
+          .tbl td { padding: 0.65rem 0.6rem; }
           .mchips { display: flex; }
+          .opb { min-height: 44px; overflow-wrap: anywhere; }
+          .pager { flex-direction: column; align-items: stretch; text-align: center; }
+          .pager div { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+          .pager :global(.btn) { width: 100%; justify-content: center; }
         }
       `}</style>
     </div>

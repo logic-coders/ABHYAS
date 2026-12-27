@@ -143,16 +143,16 @@ export default function SebiCustomQuizBuilder({ paperCode }: { paperCode: SebiPa
         .cqb-tag { display: inline-block; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.08em; color: #818cf8; margin-bottom: 0.3rem; }
         .cqb-head h3 { margin: 0 0 0.25rem 0; font-size: 1.15rem; }
         .cqb-head p { margin: 0 0 1rem 0; font-size: 0.84rem; color: var(--text-secondary); }
-        .cqb-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem; align-items: end; }
-        .cqb-grid label { display: flex; flex-direction: column; gap: 0.28rem; font-size: 0.75rem; color: var(--text-secondary); }
-        .cqb-grid select, .cqb-grid input { width: 100%; padding: 0.55rem 0.65rem; border-radius: 8px; background: var(--bg-secondary); border: 1px solid var(--border-subtle); color: var(--text-primary); font-size: 0.83rem; }
+        .cqb-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; align-items: end; }
+        .cqb-grid label { display: flex; flex-direction: column; gap: 0.28rem; font-size: 0.75rem; color: var(--text-secondary); min-width: 0; }
+        .cqb-grid select, .cqb-grid input { width: 100%; max-width: 100%; min-width: 0; padding: 0.58rem 0.65rem; border-radius: 8px; background: var(--bg-secondary); border: 1px solid var(--border-subtle); color: var(--text-primary); font-size: 0.83rem; }
         .cqb-grid select:disabled, .cqb-grid input:disabled { opacity: 0.5; }
-        .cqb-cta { display: flex; }
-        .btn-launch { width: 100%; padding: 0.6rem 0.85rem; border-radius: 8px; border: none; background: linear-gradient(135deg, #6366f1, #4f46e5); color: #fff; font-weight: 700; font-size: 0.84rem; cursor: pointer; }
+        .cqb-cta { display: flex; min-width: 0; }
+        .btn-launch { width: 100%; min-height: 44px; padding: 0.6rem 0.85rem; border-radius: 8px; border: none; background: linear-gradient(135deg, #6366f1, #4f46e5); color: #fff; font-weight: 700; font-size: 0.84rem; cursor: pointer; }
         .btn-launch:disabled { opacity: 0.55; cursor: not-allowed; }
         .cqb-err { margin: 0.75rem 0 0 0; color: var(--color-incorrect); font-size: 0.83rem; }
-        @media (max-width: 820px) { .cqb-grid { grid-template-columns: 1fr 1fr; } }
-        @media (max-width: 520px) { .cqb-grid { grid-template-columns: 1fr; } .cqb { padding: 1.05rem; } }
+        @media (max-width: 820px) { .cqb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 520px) { .cqb-grid { grid-template-columns: minmax(0, 1fr); } .cqb { padding: 1rem; } }
       `}</style>
     </section>
   );

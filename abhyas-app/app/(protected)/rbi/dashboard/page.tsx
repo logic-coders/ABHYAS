@@ -253,11 +253,15 @@ export default function RbiDashboardPage() {
         @media (max-width: 960px) {
           .quick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
           .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-          .notice-card, .two-col { grid-template-columns: 1fr; }
+          .notice-card, .two-col { grid-template-columns: minmax(0, 1fr); }
+          .qcard, .panel, .kpi, .hrow, .rec-item { min-width: 0; }
         }
         @media (max-width: 600px) {
           .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+          .panel { padding: 1rem; }
           .hrow { flex-direction: column; align-items: flex-start; }
+          .ht { white-space: normal; overflow-wrap: anywhere; }
+          .p-head { flex-wrap: wrap; }
         }
       `}</style>
     </div>

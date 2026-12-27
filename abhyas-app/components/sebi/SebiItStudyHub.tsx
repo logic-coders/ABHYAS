@@ -359,37 +359,38 @@ export default function SebiItStudyHub({
         .lh-badge { display: inline-block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; padding: 0.25rem 0.65rem; border-radius: 999px; background: rgba(99,102,241,0.16); color: #818cf8; margin-bottom: 0.45rem; }
         h1 { font-size: 1.7rem; margin: 0 0 0.3rem 0; }
         .lh-sub { color: var(--text-secondary); margin: 0; font-size: 0.92rem; max-width: 680px; }
-        .lh-prog { min-width: 220px; }
+        .lh-prog { min-width: 0; width: 230px; max-width: 100%; }
         .lh-prog-row { display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 0.3rem; }
         .lh-bar { height: 8px; border-radius: 99px; background: var(--bg-secondary); overflow: hidden; margin-bottom: 0.4rem; }
         .lh-bar > div { height: 100%; background: linear-gradient(90deg, #6366f1, #10b981); transition: width 0.3s; }
         .lh-back { font-size: 0.8rem; color: var(--accent-primary); text-decoration: none; }
-        .lh-note { padding: 0.85rem 1.1rem; font-size: 0.84rem; color: var(--text-secondary); margin-bottom: 1rem; border-left: 3px solid #6366f1; }
-        .lh-controls { padding: 1rem; display: grid; grid-template-columns: 1fr 1.4fr auto; gap: 0.85rem; align-items: end; margin-bottom: 1rem; }
-        .lh-controls label { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.78rem; color: var(--text-secondary); }
-        .lh-controls select { width: 100%; padding: 0.6rem 0.7rem; border-radius: 8px; background: var(--bg-secondary); border: 1px solid var(--border-subtle); color: var(--text-primary); font-size: 0.88rem; }
-        .lh-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-        .btn-mark { padding: 0.6rem 0.9rem; border-radius: 8px; border: 1px solid var(--border-subtle); background: var(--bg-secondary); color: var(--text-primary); font-weight: 600; cursor: pointer; font-size: 0.84rem; }
+        .lh-note { padding: 0.85rem 1rem; font-size: 0.84rem; color: var(--text-secondary); margin-bottom: 1rem; border-left: 3px solid #6366f1; }
+        .lh-controls { padding: 1rem; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: 0.85rem; align-items: end; margin-bottom: 1rem; }
+        .lh-controls label { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.78rem; color: var(--text-secondary); min-width: 0; }
+        .lh-controls select { width: 100%; max-width: 100%; min-width: 0; padding: 0.6rem 0.7rem; border-radius: 8px; background: var(--bg-secondary); border: 1px solid var(--border-subtle); color: var(--text-primary); font-size: 0.88rem; }
+        .lh-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; min-width: 0; }
+        .btn-mark { padding: 0.6rem 0.9rem; min-height: 42px; border-radius: 8px; border: 1px solid var(--border-subtle); background: var(--bg-secondary); color: var(--text-primary); font-weight: 600; cursor: pointer; font-size: 0.84rem; }
         .btn-mark.done { border-color: rgba(16,185,129,0.5); background: rgba(16,185,129,0.14); color: #10b981; }
-        .btn-quiz { padding: 0.6rem 1rem; border-radius: 8px; border: none; background: linear-gradient(135deg, #6366f1, #4f46e5); color: #fff; font-weight: 600; cursor: pointer; font-size: 0.84rem; }
+        .btn-quiz { padding: 0.6rem 1rem; min-height: 42px; border-radius: 8px; border: none; background: linear-gradient(135deg, #6366f1, #4f46e5); color: #fff; font-weight: 600; cursor: pointer; font-size: 0.84rem; }
         .btn-quiz:disabled { opacity: 0.55; cursor: not-allowed; }
         .lh-err { color: var(--color-incorrect); font-size: 0.85rem; margin: 0.5rem 0; }
-        .lh-article { padding: 1.5rem; display: flex; flex-direction: column; gap: 1.35rem; }
+        .lh-article { padding: 1.5rem; display: flex; flex-direction: column; gap: 1.35rem; min-width: 0; overflow-x: clip; }
         .tags { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.45rem; }
         .pill-subj { font-size: 0.75rem; font-weight: 700; padding: 0.2rem 0.6rem; border-radius: 6px; background: rgba(99,102,241,0.14); color: #818cf8; }
         .pill-off.yes { font-size: 0.72rem; font-weight: 700; padding: 0.2rem 0.6rem; border-radius: 6px; background: rgba(16,185,129,0.14); color: #10b981; }
         .pill-off.supp { font-size: 0.72rem; font-weight: 700; padding: 0.2rem 0.6rem; border-radius: 6px; background: rgba(245,158,11,0.14); color: #f59e0b; }
         .art-head h2 { margin: 0 0 0.35rem 0; font-size: 1.4rem; }
         .subtopics { margin: 0; font-size: 0.86rem; color: var(--text-secondary); }
+        .sec { min-width: 0; }
         .sec h3 { margin: 0 0 0.5rem 0; font-size: 1.02rem; color: var(--text-primary); }
         .sec p, .sec li { font-size: 0.9rem; line-height: 1.6; color: var(--text-secondary); }
         .sec ul, .sec ol { margin: 0; padding-left: 1.25rem; display: flex; flex-direction: column; gap: 0.35rem; }
-        .mono-list code { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 0.82rem; background: var(--bg-secondary); padding: 0.12rem 0.35rem; border-radius: 4px; color: var(--text-primary); }
-        .code-box { margin: 0; padding: 0.95rem 1rem; border-radius: 10px; background: #0f172a; color: #e2e8f0; border: 1px solid rgba(148,163,184,0.2); overflow-x: auto; font-size: 0.82rem; line-height: 1.5; font-family: ui-monospace, SFMono-Regular, monospace; }
+        .mono-list code { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 0.82rem; background: var(--bg-secondary); padding: 0.12rem 0.35rem; border-radius: 4px; color: var(--text-primary); overflow-wrap: anywhere; }
+        .code-box { margin: 0; padding: 0.95rem 1rem; border-radius: 10px; background: #0f172a; color: #e2e8f0; border: 1px solid rgba(148,163,184,0.2); overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; font-size: 0.82rem; line-height: 1.5; font-family: ui-monospace, SFMono-Regular, monospace; }
         .code-box.diag { color: #a5f3fc; }
-        .out-box { margin-top: 0.5rem; padding: 0.55rem 0.8rem; border-radius: 8px; background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.3); font-size: 0.85rem; }
-        .tbl-wrap { overflow-x: auto; }
-        table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        .out-box { margin-top: 0.5rem; padding: 0.55rem 0.8rem; border-radius: 8px; background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.3); font-size: 0.85rem; overflow-wrap: anywhere; }
+        .tbl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.85rem; min-width: 360px; }
         th, td { text-align: left; padding: 0.6rem 0.7rem; border-bottom: 1px solid var(--border-subtle); vertical-align: top; }
         th { background: var(--bg-secondary); font-weight: 700; color: var(--text-primary); }
         td code { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 0.8rem; color: #818cf8; }
@@ -400,7 +401,7 @@ export default function SebiItStudyHub({
         .mcq-box { padding: 1rem; border-radius: 10px; background: var(--bg-secondary); border: 1px solid var(--border-subtle); }
         .mcq-q { font-weight: 600; color: var(--text-primary) !important; margin: 0 0 0.75rem 0; }
         .mcq-opts { display: flex; flex-direction: column; gap: 0.45rem; margin-bottom: 0.8rem; }
-        .mcq-opt { text-align: left; padding: 0.65rem 0.85rem; border-radius: 8px; border: 1px solid var(--border-subtle); background: var(--bg-card); color: var(--text-primary); cursor: pointer; font-size: 0.88rem; }
+        .mcq-opt { text-align: left; padding: 0.7rem 0.85rem; min-height: 44px; border-radius: 8px; border: 1px solid var(--border-subtle); background: var(--bg-card); color: var(--text-primary); cursor: pointer; font-size: 0.88rem; overflow-wrap: anywhere; }
         .mcq-opt.picked { border-color: #6366f1; background: rgba(99,102,241,0.12); }
         .mcq-opt.cor { border-color: #10b981; background: rgba(16,185,129,0.16); color: #10b981; }
         .mcq-opt.wrg { border-color: #ef4444; background: rgba(239,68,68,0.14); color: #ef4444; }
@@ -408,10 +409,14 @@ export default function SebiItStudyHub({
         .mcq-exp { width: 100%; padding: 0.75rem; border-radius: 8px; background: var(--bg-card); border-left: 3px solid #10b981; font-size: 0.86rem; }
         .mcq-exp p { margin: 0.3rem 0 0 0; }
         @media (max-width: 820px) {
-          .lh-controls { grid-template-columns: 1fr; }
-          .lh-actions { width: 100%; }
-          .btn-mark, .btn-quiz { flex: 1; text-align: center; }
-          .lh-article { padding: 1.05rem; }
+          h1 { font-size: 1.4rem; }
+          .lh-prog { width: 100%; }
+          .lh-controls { grid-template-columns: minmax(0, 1fr); padding: 0.85rem; }
+          .lh-actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+          .btn-mark, .btn-quiz { width: 100%; text-align: center; padding: 0.6rem 0.5rem; font-size: 0.8rem; }
+          .lh-article { padding: 0.95rem; gap: 1.05rem; }
+          .art-head h2 { font-size: 1.2rem; }
+          .code-box { font-size: 0.75rem; padding: 0.75rem; }
         }
       `}</style>
     </div>

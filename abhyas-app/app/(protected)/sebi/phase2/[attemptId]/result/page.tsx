@@ -208,10 +208,13 @@ export default function SebiPhase2ResultPage() {
 
         @media (max-width: 700px) {
           .hero { flex-direction: column; text-align: center; padding: 1.2rem 1rem; gap: 1rem; }
+          .hmeta { min-width: 0; width: 100%; }
+          .mstats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
           .pills, .hacts { justify-content: center; } .hacts :global(.btn) { width: 100%; }
-          .subj-grid { grid-template-columns: 1fr; }
+          .subj-grid { grid-template-columns: minmax(0, 1fr); }
           .csum { flex-wrap: wrap; } .cp { flex-basis: 100%; white-space: normal; }
           .cm { margin-left: auto; }
+          .cstem, .copt span { overflow-wrap: anywhere; }
         }
       `}</style>
     </div>

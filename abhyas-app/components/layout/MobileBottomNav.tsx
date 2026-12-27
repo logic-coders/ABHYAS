@@ -114,18 +114,19 @@ export default function MobileBottomNav() {
           .mobile-bottom-nav {
             display: block;
             position: fixed;
-            bottom: 14px;
+            bottom: calc(10px + env(safe-area-inset-bottom, 0px));
             left: 50%;
             transform: translateX(-50%);
-            width: calc(100% - 1.25rem);
+            width: calc(100% - 1rem);
             max-width: 440px;
             background: var(--modal-bg);
             border: 1px solid var(--border-medium);
-            border-radius: 2rem;
-            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.35);
-            padding: 0.35rem 0.45rem;
+            border-radius: 1.75rem;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.42);
+            padding: 0.3rem 0.35rem;
             z-index: 1000;
-            backdrop-filter: blur(12px);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
           }
 
           .nav-items {
@@ -135,6 +136,7 @@ export default function MobileBottomNav() {
             list-style: none;
             padding: 0;
             margin: 0;
+            gap: 0.1rem;
           }
 
           .nav-item {
@@ -148,13 +150,17 @@ export default function MobileBottomNav() {
             display: flex;
             flex-direction: column;
             align-items: center;
+            justify-content: center;
             text-decoration: none;
             color: var(--text-muted);
-            font-size: 0.62rem;
+            font-size: 0.64rem;
             font-weight: 700;
-            gap: 0.12rem;
-            padding: 0.15rem 0.1rem;
+            gap: 0.1rem;
+            padding: 0.2rem 0.1rem;
+            min-height: 44px;
+            width: 100%;
             max-width: 100%;
+            border-radius: 1.1rem;
           }
 
           .nav-link span {

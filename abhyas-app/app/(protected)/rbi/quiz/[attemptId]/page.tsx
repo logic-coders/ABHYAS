@@ -271,6 +271,8 @@ export default function RbiExamArenaPage() {
         </aside>
       </div>
 
+      {mobilePaletteOpen && <div className="pal-scrim" onClick={() => setMobilePaletteOpen(false)} aria-hidden="true" />}
+
       <button type="button" className="fab" onClick={() => setMobilePaletteOpen(true)}>
         Palette ({attemptedCount}/{attempt.questions.length})
       </button>
@@ -318,13 +320,13 @@ export default function RbiExamArenaPage() {
         .tm { font-size: 0.7rem; color: var(--text-muted); font-family: monospace; }
         .diff { font-size: 0.64rem; font-weight: 800; padding: 0.14rem 0.42rem; border-radius: 4px; }
         .d-easy { background: rgba(34, 197, 94, 0.15); color: #4ade80; } .d-medium { background: rgba(245, 158, 11, 0.15); color: #fbbf24; } .d-hard { background: rgba(239, 68, 68, 0.15); color: #f87171; }
-        .stem-card { background: var(--exam-card-bg); border: 1px solid var(--border-medium); border-radius: 12px; padding: 1.25rem; font-size: 1rem; line-height: 1.65; white-space: pre-wrap; }
-        .opts { display: flex; flex-direction: column; gap: 0.55rem; }
-        .opt { display: flex; align-items: flex-start; gap: 0.75rem; text-align: left; padding: 0.85rem 1rem; background: var(--bg-card); border: 1.5px solid var(--border-medium); border-radius: 10px; color: var(--text-primary); cursor: pointer; font-family: inherit; }
+        .stem-card { background: var(--exam-card-bg); border: 1px solid var(--border-medium); border-radius: 12px; padding: 1.25rem; font-size: 1rem; line-height: 1.65; white-space: pre-wrap; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+        .opts { display: flex; flex-direction: column; gap: 0.55rem; min-width: 0; }
+        .opt { display: flex; align-items: flex-start; gap: 0.75rem; text-align: left; padding: 0.85rem 1rem; min-height: 48px; background: var(--bg-card); border: 1.5px solid var(--border-medium); border-radius: 10px; color: var(--text-primary); cursor: pointer; font-family: inherit; min-width: 0; }
         .opt.sel { border-color: #f59e0b; background: rgba(245, 158, 11, 0.14); }
         .ol { width: 26px; height: 26px; border-radius: 50%; background: var(--bg-glass-strong); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.8rem; flex-shrink: 0; }
         .opt.sel .ol { background: #f59e0b; color: #1c1917; }
-        .ot { font-size: 0.94rem; line-height: 1.48; white-space: pre-wrap; }
+        .ot { font-size: 0.94rem; line-height: 1.48; white-space: pre-wrap; min-width: 0; overflow-wrap: anywhere; }
         .actions { margin-top: auto; padding-top: 1rem; border-top: 1px solid var(--border-subtle); display: flex; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; }
         .ag { display: flex; gap: 0.5rem; }
         :global(.mrk) { border-color: #a855f7 !important; color: #c084fc !important; }
@@ -343,7 +345,8 @@ export default function RbiExamArenaPage() {
         .pb.vis { background: rgba(239, 68, 68, 0.2); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; }
         .pb.cur { outline: 2px solid #f59e0b; outline-offset: 1px; }
         .pal-sub { margin-top: auto; width: 100%; }
-        .fab { display: none; position: fixed; bottom: 16px; right: 16px; z-index: 60; padding: 0.7rem 1rem; border-radius: 999px; background: #d97706; color: #fff; font-weight: 800; font-size: 0.82rem; border: none; cursor: pointer; }
+        .fab { display: none; position: fixed; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); right: 14px; z-index: 60; padding: 0.72rem 1rem; min-height: 44px; align-items: center; border-radius: 999px; background: #d97706; color: #fff; font-weight: 800; font-size: 0.82rem; border: none; box-shadow: var(--shadow-lg); cursor: pointer; }
+        .pal-scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); z-index: 110; }
         .modal-bg { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72); z-index: 200; display: flex; align-items: center; justify-content: center; padding: 1rem; }
         .modal { background: var(--modal-bg); border: 1px solid var(--border-medium); border-radius: 16px; padding: 1.5rem; max-width: 440px; width: 100%; text-align: center; }
         .m-sub { color: var(--text-secondary); font-size: 0.86rem; margin: 0.4rem 0 1.1rem; }
@@ -354,9 +357,10 @@ export default function RbiExamArenaPage() {
 
         @media (max-width: 960px) {
           .body { grid-template-columns: 1fr; }
-          .palette { position: fixed; top: 0; right: -100%; bottom: 0; height: 100vh; width: min(320px, 90vw); z-index: 120; transition: right 0.25s ease; }
-          .palette.open { right: 0; } .m-close { display: block; } .fab { display: inline-flex; }
-          .q-pane { padding: 1rem 0.9rem 5.5rem; }
+          .palette { position: fixed; top: 0; right: -100%; bottom: 0; height: 100dvh; width: min(320px, 90vw); z-index: 120; transition: right 0.25s ease; padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
+          .pb { height: 36px; }
+          .palette.open { right: 0; } .m-close { display: block; min-width: 36px; min-height: 36px; } .fab { display: inline-flex; }
+          .q-pane { padding: 1rem 0.85rem calc(5.5rem + env(safe-area-inset-bottom, 0px)); }
         }
         @media (max-width: 600px) {
           .sub-top { display: none; }

@@ -467,7 +467,7 @@ export default function Header() {
           top: 100%;
           right: 0;
           margin-top: 0.5rem;
-          width: 256px;
+          width: min(256px, calc(100vw - 1.5rem));
           background: var(--dropdown-bg);
           border: 1px solid var(--border-medium);
           border-radius: var(--radius-md);
