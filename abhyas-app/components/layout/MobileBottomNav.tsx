@@ -14,15 +14,21 @@ export default function MobileBottomNav() {
   const isTreQuizAttempt =
     pathname?.startsWith('/tre/quiz/') && pathname !== '/tre/quiz' && !pathname.endsWith('/result');
   const isSebiAttempt =
-    (pathname?.startsWith('/sebi/phase1/') || pathname?.startsWith('/sebi/phase2/')) &&
+    (pathname?.startsWith('/sebi/phase1/') ||
+      pathname?.startsWith('/sebi/phase2/') ||
+      (pathname?.startsWith('/sebi/english/') && pathname !== '/sebi/english')) &&
     !pathname.endsWith('/result');
+  const isRbiAttempt =
+    (pathname?.startsWith('/rbi/quiz/') && pathname !== '/rbi/quiz' && !pathname.endsWith('/result')) ||
+    (pathname?.startsWith('/rbi/essays/') && pathname !== '/rbi/essays');
 
   if (
     pathname?.startsWith('/exam') ||
     (pathname?.startsWith('/quiz/') && pathname !== '/quiz') ||
     isGateQuizAttempt ||
     isTreQuizAttempt ||
-    isSebiAttempt
+    isSebiAttempt ||
+    isRbiAttempt
   ) {
     return null;
   }
@@ -57,12 +63,18 @@ export default function MobileBottomNav() {
       ]
     : activeExam === 'SEBI'
     ? [
-        { href: '/sebi/dashboard', label: 'Dashboard', active: pathname === '/sebi/dashboard', icon: '🏠' },
-        { href: '/sebi/practice', label: 'Practice', active: pathname?.startsWith('/sebi/practice'), icon: '🎯' },
-        { href: '/sebi/quiz', label: 'Quiz', active: pathname?.startsWith('/sebi/quiz'), icon: '🔥' },
-        ...(user.role === 'admin'
-          ? [{ href: '/admin', label: 'Admin', active: pathname?.startsWith('/admin'), icon: '⚙️' }]
-          : []),
+        { href: '/sebi/dashboard', label: 'Home', active: pathname === '/sebi/dashboard', icon: '🏠' },
+        { href: '/sebi/phase1-learn', label: 'P1 IT', active: pathname?.startsWith('/sebi/phase1-learn'), icon: '📘' },
+        { href: '/sebi/phase2-learn', label: 'P2 IT', active: pathname?.startsWith('/sebi/phase2-learn'), icon: '💻' },
+        { href: '/sebi/english', label: 'English', active: pathname?.startsWith('/sebi/english'), icon: '✍️' },
+        { href: '/sebi/quiz', label: 'Quiz', active: pathname?.startsWith('/sebi/quiz') || pathname?.startsWith('/sebi/practice'), icon: '🎯' },
+      ]
+    : activeExam === 'RBI'
+    ? [
+        { href: '/rbi/dashboard', label: 'Home', active: pathname === '/rbi/dashboard', icon: '🏠' },
+        { href: '/rbi/learn', label: 'Learn', active: pathname?.startsWith('/rbi/learn') || pathname?.startsWith('/rbi/ga'), icon: '📚' },
+        { href: '/rbi/quiz', label: 'Quiz', active: pathname?.startsWith('/rbi/quiz'), icon: '🎯' },
+        { href: '/rbi/essays', label: 'Essays', active: pathname?.startsWith('/rbi/essays'), icon: '✍️' },
         { href: '/profile', label: 'Profile', active: pathname === '/profile', icon: '👤' },
       ]
     : activeExam

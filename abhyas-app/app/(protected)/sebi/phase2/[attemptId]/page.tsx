@@ -21,10 +21,13 @@ interface P2AttemptPayload {
   attemptId: string;
   quizTitle: string;
   quizDate: string;
+  isUntimed?: boolean;
+  isCustomQuiz?: boolean;
   expiresAt: string;
   serverNow: string;
   totalQuestions: number;
   draftAnswers: Record<string, string>;
+  timeSpentByQuestion?: Record<string, number>;
   markedQuestionNumbers: number[];
   visitedQuestionNumbers: number[];
   questions: P2Question[];
@@ -47,6 +50,7 @@ export default function SebiPhase2ExamPage() {
   const [attempt, setAttempt] = useState<P2AttemptPayload | null>(null);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [timeSpent, setTimeSpent] = useState<Record<string, number>>({});
   const [markedSet, setMarkedSet] = useState<Set<number>>(new Set());
   const [visitedSet, setVisitedSet] = useState<Set<number>>(new Set([1]));
   const [secondsLeft, setSecondsLeft] = useState(180 * 60);
@@ -58,11 +62,15 @@ export default function SebiPhase2ExamPage() {
   const [error, setError] = useState<string | null>(null);
 
   const answersRef = useRef(answers);
+  const timeSpentRef = useRef(timeSpent);
   const markedRef = useRef(markedSet);
+  const currentIdxRef = useRef(currentIdx);
   const deadlineRef = useRef(0);
   const autoRef = useRef(false);
   useEffect(() => { answersRef.current = answers; }, [answers]);
+  useEffect(() => { timeSpentRef.current = timeSpent; }, [timeSpent]);
   useEffect(() => { markedRef.current = markedSet; }, [markedSet]);
+  useEffect(() => { currentIdxRef.current = currentIdx; }, [currentIdx]);
 
   useEffect(() => {
     (async () => {
@@ -76,6 +84,7 @@ export default function SebiPhase2ExamPage() {
         setSecondsLeft(Math.max(0, Math.floor((deadlineRef.current - Date.now()) / 1000)));
         setAttempt(data);
         setAnswers(data.draftAnswers || {});
+        setTimeSpent(data.timeSpentByQuestion || {});
         setMarkedSet(new Set(data.markedQuestionNumbers || []));
         setVisitedSet(new Set(data.visitedQuestionNumbers || [1]));
       } catch (e: any) {
@@ -96,6 +105,7 @@ export default function SebiPhase2ExamPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           answers: answersRef.current,
+          timeSpentByQuestion: timeSpentRef.current,
           markedQuestionNumbers: Array.from(markedRef.current),
           autoSubmitted: isAuto,
         }),
@@ -113,9 +123,15 @@ export default function SebiPhase2ExamPage() {
   useEffect(() => {
     if (!attempt || isSubmitting) return;
     const id = setInterval(() => {
-      const rem = Math.max(0, Math.floor((deadlineRef.current - Date.now()) / 1000));
-      setSecondsLeft(rem);
-      if (rem <= 0 && !autoRef.current) { autoRef.current = true; submitQuiz(true); }
+      const qNum = attempt.questions[currentIdxRef.current]?.number;
+      if (qNum) {
+        setTimeSpent((prev) => ({ ...prev, [String(qNum)]: (prev[String(qNum)] || 0) + 1 }));
+      }
+      if (!attempt.isUntimed) {
+        const rem = Math.max(0, Math.floor((deadlineRef.current - Date.now()) / 1000));
+        setSecondsLeft(rem);
+        if (rem <= 0 && !autoRef.current) { autoRef.current = true; submitQuiz(true); }
+      }
     }, 1000);
     return () => clearInterval(id);
   }, [attempt, isSubmitting, submitQuiz]);
@@ -129,7 +145,12 @@ export default function SebiPhase2ExamPage() {
         await fetch(`/api/sebi/attempts/${attemptId}/save`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ answers: a, markedQuestionNumbers: Array.from(m), visitedQuestionNumbers: Array.from(v) }),
+          body: JSON.stringify({
+            answers: a,
+            timeSpentByQuestion: timeSpentRef.current,
+            markedQuestionNumbers: Array.from(m),
+            visitedQuestionNumbers: Array.from(v),
+          }),
         });
         setSaveLabel('Saved');
       } catch { setSaveLabel('Offline'); }
@@ -179,9 +200,9 @@ export default function SebiPhase2ExamPage() {
           </div>
         </div>
         <div className="tb-right">
-          <div className={`timer ${isUrgent ? 'urgent' : ''}`}>
-            <span>TIME LEFT</span>
-            <strong>{fmtClock(secondsLeft)}</strong>
+          <div className={`timer ${!attempt.isUntimed && isUrgent ? 'urgent' : ''}`}>
+            <span>{attempt.isUntimed ? 'MODE' : 'TIME LEFT'}</span>
+            <strong>{attempt.isUntimed ? 'UNTIMED' : fmtClock(secondsLeft)}</strong>
           </div>
           <button type="button" className="theme-toggle-btn" onClick={toggleTheme}>{theme === 'dark' ? '☀️' : '🌙'}</button>
           <button type="button" className="btn btn-primary sub-top" onClick={() => setShowConfirm(true)}>Submit</button>

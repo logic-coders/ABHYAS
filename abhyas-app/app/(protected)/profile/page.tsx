@@ -22,10 +22,14 @@ export default async function ProfilePage() {
   const streaks = await getAllExamStreaksForUser(authUser.id);
 
   await connectToDatabase();
-  const [treResults, gateAttemptsCount, gatePracticeCount] = await Promise.all([
+  const [treResults, gateAttemptsCount, gatePracticeCount, sebiAttemptsCount, sebiPracticeCount, rbiAttemptsCount, rbiPracticeCount] = await Promise.all([
     getResultsByUserId(authUser.id, 'TRE'),
     QuizAttempt.countDocuments({ userId: authUser.id, examCode: 'GATE', status: { $in: ['SUBMITTED', 'AUTO_SUBMITTED'] } }),
     PracticeHistory.countDocuments({ userId: authUser.id, examCode: 'GATE' }),
+    QuizAttempt.countDocuments({ userId: authUser.id, examCode: 'SEBI', status: { $in: ['SUBMITTED', 'AUTO_SUBMITTED'] } }),
+    PracticeHistory.countDocuments({ userId: authUser.id, examCode: 'SEBI' }),
+    QuizAttempt.countDocuments({ userId: authUser.id, examCode: 'RBI', status: { $in: ['SUBMITTED', 'AUTO_SUBMITTED'] } }),
+    PracticeHistory.countDocuments({ userId: authUser.id, examCode: 'RBI' }),
   ]);
 
   const examSummaries: Record<ExamCode, { attempts: number; practiceCount: number; currentStreak: number; longestStreak: number; completedDays: number }> = {
@@ -44,15 +48,15 @@ export default async function ProfilePage() {
       completedDays: streaks.GATE.totalCompletedDays,
     },
     SEBI: {
-      attempts: 0,
-      practiceCount: 0,
+      attempts: sebiAttemptsCount,
+      practiceCount: sebiPracticeCount,
       currentStreak: streaks.SEBI.currentStreak,
       longestStreak: streaks.SEBI.longestStreak,
       completedDays: streaks.SEBI.totalCompletedDays,
     },
     RBI: {
-      attempts: 0,
-      practiceCount: 0,
+      attempts: rbiAttemptsCount,
+      practiceCount: rbiPracticeCount,
       currentStreak: streaks.RBI.currentStreak,
       longestStreak: streaks.RBI.longestStreak,
       completedDays: streaks.RBI.totalCompletedDays,

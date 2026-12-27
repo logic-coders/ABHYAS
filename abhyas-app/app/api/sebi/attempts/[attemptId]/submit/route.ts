@@ -25,6 +25,7 @@ export async function POST(
       attemptId,
       userId: user.id,
       incomingAnswers: body?.answers,
+      incomingTimeSpent: body?.timeSpentByQuestion,
       incomingLanguages: body?.codingLanguages,
       markedQuestionNumbers: body?.markedQuestionNumbers,
       autoSubmitted: Boolean(body?.autoSubmitted),

@@ -34,14 +34,20 @@ export async function GET(
     }
 
     const nowMs = Date.now();
-    if (nowMs >= new Date(attempt.expiresAt).getTime()) {
+    if (!attempt.isUntimed && nowMs >= new Date(attempt.expiresAt).getTime()) {
       await finalizeSebiAttempt({ attemptId: attempt.id, userId: user.id, autoSubmitted: true });
       return NextResponse.json({ attemptId: attempt.id, status: 'AUTO_SUBMITTED', autoSubmitted: true, redirectToResult: resultPath });
     }
 
-    const links = (await DailyQuizQuestion.find({ dailyQuizId: attempt.dailyQuizId, examCode: 'SEBI' })
+    let links = (await DailyQuizQuestion.find({ dailyQuizId: attempt.dailyQuizId, examCode: 'SEBI' })
       .sort({ order: 1 })
       .lean()) as any[];
+    if (links.length === 0 && Array.isArray(attempt.quizConfigMeta?.questionIds)) {
+      links = attempt.quizConfigMeta.questionIds.map((qid: string, idx: number) => ({
+        order: idx + 1,
+        questionId: qid,
+      }));
+    }
     const qIds = links.map((l) => l.questionId);
     const questions = (await Question.find({ id: { $in: qIds }, examCode: 'SEBI', paperCode })
       .select(
@@ -90,6 +96,13 @@ export async function GET(
         ? attempt.codingLanguages
         : {};
 
+    const timeSpentByQuestion: Record<string, number> =
+      attempt.timeSpentByQuestion instanceof Map
+        ? Object.fromEntries(attempt.timeSpentByQuestion)
+        : attempt.timeSpentByQuestion && typeof attempt.timeSpentByQuestion === 'object'
+        ? attempt.timeSpentByQuestion
+        : {};
+
     return NextResponse.json({
       attemptId: attempt.id,
       paperCode,
@@ -97,6 +110,8 @@ export async function GET(
       quizDate: attempt.quizDate,
       mode: attempt.mode,
       status: attempt.status,
+      isUntimed: Boolean(attempt.isUntimed),
+      isCustomQuiz: Boolean(attempt.quizConfigMeta?.isCustomQuiz),
       startedAt: attempt.startedAt,
       expiresAt: attempt.expiresAt,
       serverNow: new Date(nowMs).toISOString(),
@@ -104,6 +119,7 @@ export async function GET(
       totalQuestions: ordered.length,
       maxScore: attempt.maxScore || 100,
       draftAnswers,
+      timeSpentByQuestion,
       codingLanguages,
       markedQuestionNumbers: attempt.markedQuestionNumbers || [],
       visitedQuestionNumbers: attempt.visitedQuestionNumbers || [1],

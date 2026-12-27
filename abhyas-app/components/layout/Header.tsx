@@ -33,14 +33,20 @@ export default function Header() {
   const isTreQuizAttempt =
     pathname?.startsWith('/tre/quiz/') && pathname !== '/tre/quiz' && !pathname.endsWith('/result');
   const isSebiAttempt =
-    (pathname?.startsWith('/sebi/phase1/') || pathname?.startsWith('/sebi/phase2/')) &&
+    (pathname?.startsWith('/sebi/phase1/') ||
+      pathname?.startsWith('/sebi/phase2/') ||
+      (pathname?.startsWith('/sebi/english/') && pathname !== '/sebi/english')) &&
     !pathname.endsWith('/result');
+  const isRbiAttempt =
+    (pathname?.startsWith('/rbi/quiz/') && pathname !== '/rbi/quiz' && !pathname.endsWith('/result')) ||
+    (pathname?.startsWith('/rbi/essays/') && pathname !== '/rbi/essays');
   if (
     pathname?.startsWith('/exam') ||
     (pathname?.startsWith('/quiz/') && pathname !== '/quiz') ||
     isGateQuizAttempt ||
     isTreQuizAttempt ||
-    isSebiAttempt
+    isSebiAttempt ||
+    isRbiAttempt
   ) {
     return null;
   }
@@ -113,8 +119,18 @@ export default function Header() {
             </Link>
           </li>
           <li className="desktop-only">
-            <Link href="/sebi/practice" className={`nav-link ${pathname?.startsWith('/sebi/practice') ? 'active' : ''}`}>
-              Practice
+            <Link href="/sebi/phase1-learn" className={`nav-link ${pathname?.startsWith('/sebi/phase1-learn') ? 'active' : ''}`}>
+              P1 IT
+            </Link>
+          </li>
+          <li className="desktop-only">
+            <Link href="/sebi/phase2-learn" className={`nav-link ${pathname?.startsWith('/sebi/phase2-learn') ? 'active' : ''}`}>
+              P2 IT
+            </Link>
+          </li>
+          <li className="desktop-only">
+            <Link href="/sebi/english" className={`nav-link ${pathname?.startsWith('/sebi/english') ? 'active' : ''}`}>
+              English
             </Link>
           </li>
           <li className="desktop-only">
@@ -126,7 +142,38 @@ export default function Header() {
       );
     }
 
-    // RBI — strictly isolated dashboard
+    if (activeExam === 'RBI') {
+      return (
+        <>
+          <li className="desktop-only">
+            <Link href="/rbi/dashboard" className={`nav-link ${pathname === '/rbi/dashboard' ? 'active' : ''}`}>
+              Dashboard
+            </Link>
+          </li>
+          <li className="desktop-only">
+            <Link href="/rbi/learn" className={`nav-link ${pathname?.startsWith('/rbi/learn') ? 'active' : ''}`}>
+              Learn
+            </Link>
+          </li>
+          <li className="desktop-only">
+            <Link href="/rbi/practice" className={`nav-link ${pathname?.startsWith('/rbi/practice') ? 'active' : ''}`}>
+              Practice
+            </Link>
+          </li>
+          <li className="desktop-only">
+            <Link href="/rbi/quiz" className={`nav-link ${pathname?.startsWith('/rbi/quiz') ? 'active' : ''}`}>
+              Quiz
+            </Link>
+          </li>
+          <li className="desktop-only">
+            <Link href="/rbi/essays" className={`nav-link ${pathname?.startsWith('/rbi/essays') ? 'active' : ''}`}>
+              Essays
+            </Link>
+          </li>
+        </>
+      );
+    }
+
     return (
       <li className="desktop-only">
         <Link
@@ -293,6 +340,19 @@ export default function Header() {
                           >
                             <svg className="dropdown-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
                             <span>Practice &amp; History</span>
+                          </button>
+                        )}
+                        {activeExam === 'RBI' && (
+                          <button
+                            type="button"
+                            className="dropdown-item"
+                            onClick={() => {
+                              setDropdownOpen(false);
+                              router.push('/rbi/ga');
+                            }}
+                          >
+                            <svg className="dropdown-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+                            <span>GA &amp; Current Affairs</span>
                           </button>
                         )}
                         {user.role === 'admin' && (

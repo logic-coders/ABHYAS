@@ -19,7 +19,7 @@ export async function PATCH(
     const { attemptId } = params;
 
     const body = await request.json();
-    const { answers, codingLanguages, markedQuestionNumbers, visitedQuestionNumbers } = body || {};
+    const { answers, timeSpentByQuestion, codingLanguages, markedQuestionNumbers, visitedQuestionNumbers } = body || {};
 
     await connectToDatabase();
     const attempt = await QuizAttempt.findOne({ id: attemptId, userId: user.id, examCode: 'SEBI' });
@@ -39,6 +39,15 @@ export async function PATCH(
       updateSet.draftAnswers = cleanMap;
       updateSet.attemptedCount = cleanMap.size;
       updateSet.unansweredCount = Math.max(0, attempt.totalQuestions - cleanMap.size);
+    }
+
+    if (timeSpentByQuestion && typeof timeSpentByQuestion === 'object') {
+      const timeMap = new Map<string, number>();
+      for (const [k, v] of Object.entries(timeSpentByQuestion)) {
+        const n = Number(v);
+        if (Number.isFinite(n) && n >= 0) timeMap.set(String(k), Math.round(Math.min(n, 7200)));
+      }
+      updateSet.timeSpentByQuestion = timeMap;
     }
 
     if (codingLanguages && typeof codingLanguages === 'object') {

@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import MiniStreakCalendar from '@/components/streak/MiniStreakCalendar';
+import SebiCustomQuizBuilder from '@/components/sebi/SebiCustomQuizBuilder';
 import { isValidSebiPaperCode, SEBI_PAPER_META, SebiPaperCode } from '@/lib/types';
 
 interface SebiDailyResponse {
@@ -289,6 +290,8 @@ function SebiQuizArenaContent() {
             </div>
           </div>
         )}
+
+        <SebiCustomQuizBuilder paperCode={paperCode} />
 
         <p className="practice-pointer">
           Revise historical questions separately by phase in{' '}

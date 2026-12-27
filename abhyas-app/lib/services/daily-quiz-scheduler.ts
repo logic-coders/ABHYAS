@@ -6,6 +6,7 @@ import { generateGateDailyQuiz } from '@/lib/services/gate-generator';
 import { generateTreDailyQuiz } from '@/lib/services/tre-generator';
 import { generateSebiP1DailyQuiz } from '@/lib/services/sebi-p1-generator';
 import { generateSebiP2DailyQuiz } from '@/lib/services/sebi-p2-generator';
+import { generateRbiFullMock170, RBI_FULL_PAPER_CODE } from '@/lib/services/rbi-mock-generator';
 
 export type SchedulerKey = 'GATE' | 'TRE' | 'SEBI_P1' | 'SEBI_P2' | 'RBI';
 
@@ -20,7 +21,7 @@ export interface ExamScheduleConfig {
   timezone: string;
   generator: ((quizDate: string) => Promise<{
     success: boolean;
-    status: 'PUBLISHED' | 'GENERATING' | 'FAILED';
+    status: 'PUBLISHED' | 'GENERATING' | 'PARTIAL' | 'FAILED';
     totalQuestions?: number;
     failureReason?: string;
   }>) | null;
@@ -81,14 +82,14 @@ export const EXAM_DAILY_SCHEDULERS: Record<SchedulerKey, ExamScheduleConfig> = {
   },
   RBI: {
     key: 'RBI',
-    label: 'RBI Grade B',
+    label: 'RBI Grade A',
     examCode: 'RBI',
-    paperCode: 'DEFAULT',
+    paperCode: RBI_FULL_PAPER_CODE,
     scheduleName: 'daily-quiz-rbi',
-    enabled: false,
+    enabled: true,
     cron: '0 5 * * *',
     timezone: 'Asia/Kolkata',
-    generator: null,
+    generator: (quizDate) => generateRbiFullMock170({ quizDate }),
   },
 };
 

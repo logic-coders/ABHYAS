@@ -2,6 +2,7 @@ import connectToDatabase from '@/lib/db/mongoose';
 import { Exam } from '@/lib/models/Exam';
 import { ExamSubject } from '@/lib/models/ExamSubject';
 import { EXAM_CODES, EXAM_META, GATE_CS_SUBJECTS, TRE_SUBJECTS, SEBI_ALL_SUBJECTS } from '@/lib/types';
+import { RBI_SUBJECTS } from '@/lib/types/rbi';
 
 let seededOnce = false;
 
@@ -103,6 +104,31 @@ export async function ensureExamsAndGateSubjectsSeeded(): Promise<void> {
           color: subj.color,
           order: subj.paperCode === 'SEBI_P1_P2' ? subj.order : 100 + subj.order,
           targetDailyCount: subj.weightPercent,
+          targetNatCount: 0,
+          description: subj.description,
+          syllabusTopics: subj.topics.map((t) => ({ title: t, subtopics: [] })),
+          studyMaterials: [],
+        },
+      },
+      { upsert: true, returnDocument: 'after' }
+    );
+  }
+
+  for (const subj of RBI_SUBJECTS) {
+    await ExamSubject.findOneAndUpdate(
+      { examCode: 'RBI', code: subj.code },
+      {
+        $set: {
+          id: `RBI-${subj.code}`,
+          examCode: 'RBI',
+          code: subj.code,
+          name: subj.name,
+          shortName: subj.shortName,
+          slug: subj.code.toLowerCase(),
+          icon: subj.icon,
+          color: subj.color,
+          order: subj.order,
+          targetDailyCount: subj.fullMockCount,
           targetNatCount: 0,
           description: subj.description,
           syllabusTopics: subj.topics.map((t) => ({ title: t, subtopics: [] })),

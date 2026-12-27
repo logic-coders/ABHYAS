@@ -14,7 +14,10 @@ export default function Footer() {
     (pathname?.startsWith('/gate/quiz/') && pathname !== '/gate/quiz') ||
     (pathname?.startsWith('/tre/quiz/') && pathname !== '/tre/quiz') ||
     pathname?.startsWith('/sebi/phase1/') ||
-    pathname?.startsWith('/sebi/phase2/')
+    pathname?.startsWith('/sebi/phase2/') ||
+    (pathname?.startsWith('/sebi/english/') && pathname !== '/sebi/english') ||
+    (pathname?.startsWith('/rbi/quiz/') && pathname !== '/rbi/quiz') ||
+    (pathname?.startsWith('/rbi/essays/') && pathname !== '/rbi/essays')
   ) {
     return null;
   }

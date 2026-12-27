@@ -24,12 +24,13 @@ export async function finalizeSebiAttempt(params: {
   attemptId: string;
   userId: string;
   incomingAnswers?: Record<string, string>;
+  incomingTimeSpent?: Record<string, number>;
   incomingLanguages?: Record<string, string>;
   markedQuestionNumbers?: number[];
   autoSubmitted?: boolean;
 }): Promise<SebiFinalizedAttemptResult> {
   await connectToDatabase();
-  const { attemptId, userId, incomingAnswers, incomingLanguages, markedQuestionNumbers, autoSubmitted } = params;
+  const { attemptId, userId, incomingAnswers, incomingTimeSpent, incomingLanguages, markedQuestionNumbers, autoSubmitted } = params;
 
   const existing = (await QuizAttempt.findOne({ id: attemptId, userId, examCode: 'SEBI' }).lean()) as any;
   if (!existing) throw new Error('Attempt not found');
@@ -66,6 +67,20 @@ export async function finalizeSebiAttempt(params: {
     }
   }
 
+  const savedTimes: Record<string, number> =
+    existing.timeSpentByQuestion instanceof Map
+      ? Object.fromEntries(existing.timeSpentByQuestion)
+      : existing.timeSpentByQuestion && typeof existing.timeSpentByQuestion === 'object'
+      ? { ...existing.timeSpentByQuestion }
+      : {};
+  const finalTimes: Record<string, number> = { ...savedTimes };
+  if (incomingTimeSpent && typeof incomingTimeSpent === 'object') {
+    for (const [k, v] of Object.entries(incomingTimeSpent)) {
+      const n = Number(v);
+      if (Number.isFinite(n) && n >= 0) finalTimes[k] = Math.round(Math.min(n, 7200));
+    }
+  }
+
   const markedSet = new Set<number>(
     Array.isArray(markedQuestionNumbers)
       ? markedQuestionNumbers.map(Number).filter(Number.isFinite)
@@ -74,9 +89,16 @@ export async function finalizeSebiAttempt(params: {
       : []
   );
 
-  const links = (await DailyQuizQuestion.find({ dailyQuizId: existing.dailyQuizId, examCode: 'SEBI' })
+  // Support DailyQuizQuestion links (official mocks) AND quizConfigMeta.questionIds (custom/adaptive drills)
+  let links = (await DailyQuizQuestion.find({ dailyQuizId: existing.dailyQuizId, examCode: 'SEBI' })
     .sort({ order: 1 })
     .lean()) as any[];
+  if (links.length === 0 && Array.isArray(existing.quizConfigMeta?.questionIds)) {
+    links = existing.quizConfigMeta.questionIds.map((qid: string, idx: number) => ({
+      order: idx + 1,
+      questionId: qid,
+    }));
+  }
   const qIds = links.map((l) => l.questionId);
   const questions = (await Question.find({ id: { $in: qIds }, examCode: 'SEBI', paperCode }).lean()) as any[];
   const qById = new Map<string, any>(questions.map((q) => [q.id, q]));
@@ -93,10 +115,16 @@ export async function finalizeSebiAttempt(params: {
     string,
     { subjectCode: string; subjectName: string; total: number; attempted: number; correct: number; incorrect: number; unanswered: number }
   >();
+  const topicStats = new Map<string, { attempted: number; correct: number }>();
 
   const meta = SEBI_PAPER_META[paperCode];
-  const pos = meta.positiveMarks ?? (paperCode === 'SEBI_P1_P2' ? 2 : 1);
-  const neg = meta.negativeMarks ?? (paperCode === 'SEBI_P1_P2' ? 0.5 : 0.25);
+  const isCustomQuiz = Boolean(existing.quizConfigMeta?.isCustomQuiz);
+  const pos = isCustomQuiz
+    ? Number(existing.quizConfigMeta?.positiveMarks ?? (paperCode === 'SEBI_P1_P2' ? 2 : 1))
+    : meta.positiveMarks ?? (paperCode === 'SEBI_P1_P2' ? 2 : 1);
+  const neg = isCustomQuiz && typeof existing.negativeMarkRate === 'number'
+    ? existing.negativeMarkRate
+    : meta.negativeMarks ?? (paperCode === 'SEBI_P1_P2' ? 0.5 : 0.25);
 
   const hasLegacyCoding = questions.some((q) => q.questionType === 'CODING');
 
@@ -125,6 +153,11 @@ export async function finalizeSebiAttempt(params: {
           totalScore -= neg;
           negativeTotal += neg;
         }
+        const tk = `${q.subjectCode}: ${q.topic}`;
+        const ts = topicStats.get(tk) || { attempted: 0, correct: 0 };
+        ts.attempted++;
+        if (isCorrect) ts.correct++;
+        topicStats.set(tk, ts);
       } else {
         unansweredCount++;
       }
@@ -168,6 +201,7 @@ export async function finalizeSebiAttempt(params: {
         isMarkedForReview: markedSet.has(qNum),
         marksAwarded,
         maxMarks: pos,
+        evaluationJson: { timeSpentSeconds: finalTimes[String(qNum)] || 0 },
         answeredAt: nowIso,
       });
     }
@@ -303,15 +337,22 @@ export async function finalizeSebiAttempt(params: {
     }
   }
 
-  const maxScore = 100;
-  const percentage = Math.max(0, Math.min(100, Math.round((totalScore / maxScore) * 100)));
+  const maxScore = isCustomQuiz
+    ? Math.round(links.length * pos * 100) / 100
+    : 100;
+  const percentage = maxScore > 0 ? Math.max(0, Math.min(100, Math.round((totalScore / maxScore) * 100))) : 0;
   const subjectBreakdown = Array.from(subjMap.values()).map((s) => ({
     ...s,
     accuracy: s.attempted > 0 ? Math.round((s.correct / s.attempted) * 100) : 0,
   }));
+  const weakTopics = Array.from(topicStats.entries())
+    .filter(([, st]) => st.attempted >= 1 && st.correct / st.attempted < 0.6)
+    .sort((a, b) => a[1].correct / a[1].attempted - b[1].correct / b[1].attempted)
+    .slice(0, 8)
+    .map(([k]) => k);
 
   const finalStatus = autoSubmitted ? 'AUTO_SUBMITTED' : 'SUBMITTED';
-  const shouldUpdateStreak = existing.mode === 'official';
+  const shouldUpdateStreak = existing.mode === 'official' && !isCustomQuiz;
 
   let finalizedDoc: any = null;
   let streakUpdated = false;
@@ -335,9 +376,11 @@ export async function finalizeSebiAttempt(params: {
             negativeMarks: Math.round(negativeTotal * 100) / 100,
             percentage,
             draftAnswers: new Map(Object.entries(finalAnswers)),
+            timeSpentByQuestion: new Map(Object.entries(finalTimes)),
             codingLanguages: new Map(Object.entries(finalLangs)),
             markedQuestionNumbers: Array.from(markedSet),
             subjectBreakdown,
+            weakTopics,
             streakUpdated: shouldUpdateStreak,
           },
         },

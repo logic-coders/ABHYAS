@@ -43,11 +43,16 @@ const QuizAttemptSchema = new mongoose.Schema({
   percentage: { type: Number, default: 0 },
   // Server-persisted draft state so refreshing never loses answers or resets the holistic timer
   draftAnswers: { type: Map, of: String, default: () => new Map() },
+  timeSpentByQuestion: { type: Map, of: Number, default: () => new Map() }, // seconds per question
   codingLanguages: { type: Map, of: String, default: () => new Map() },
   codingEvaluations: { type: Map, of: mongoose.Schema.Types.Mixed, default: () => new Map() },
   markedQuestionNumbers: [{ type: Number }],
   visitedQuestionNumbers: [{ type: Number }],
   subjectBreakdown: [SubjectBreakdownItemSchema],
+  weakTopics: [{ type: String }],
+  isUntimed: { type: Boolean, default: false },
+  negativeMarkRate: { type: Number, default: 0 },
+  quizConfigMeta: { type: mongoose.Schema.Types.Mixed, default: null },
   streakUpdated: { type: Boolean, default: false },
 });
 

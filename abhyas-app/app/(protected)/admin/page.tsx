@@ -4,10 +4,11 @@ import { useState } from 'react';
 import AdminTreDailyManager from '@/components/admin/AdminTreDailyManager';
 import AdminGateDailyManager from '@/components/admin/AdminGateDailyManager';
 import AdminSebiDailyManager from '@/components/admin/AdminSebiDailyManager';
+import AdminRbiDailyManager from '@/components/admin/AdminRbiDailyManager';
 import AdminSchedulerStatus from '@/components/admin/AdminSchedulerStatus';
 import UserApprovals from '@/components/profile/UserApprovals';
 
-type AdminTab = 'streak' | 'gate-daily' | 'sebi-daily' | 'users';
+type AdminTab = 'streak' | 'gate-daily' | 'sebi-daily' | 'rbi-daily' | 'users';
 
 export default function AdminPage() {
   const [activeTab, setActiveTab] = useState<AdminTab>('gate-daily');
@@ -57,7 +58,18 @@ export default function AdminPage() {
         >
           <span className="tab-icon">🏛️</span>
           <span className="tab-label-full">SEBI IT Papers</span>
-          <span className="tab-label-short">SEBI IT</span>
+          <span className="tab-label-short">SEBI</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'rbi-daily'}
+          className={`tab-btn ${activeTab === 'rbi-daily' ? 'active' : ''}`}
+          onClick={() => setActiveTab('rbi-daily')}
+        >
+          <span className="tab-icon">🏦</span>
+          <span className="tab-label-full">RBI Grade A</span>
+          <span className="tab-label-short">RBI</span>
         </button>
         <button
           type="button"
@@ -75,6 +87,7 @@ export default function AdminPage() {
       {activeTab === 'streak' && <AdminTreDailyManager />}
       {activeTab === 'gate-daily' && <AdminGateDailyManager />}
       {activeTab === 'sebi-daily' && <AdminSebiDailyManager />}
+      {activeTab === 'rbi-daily' && <AdminRbiDailyManager />}
       {activeTab === 'users' && <UserApprovals />}
 
       <style jsx>{`
@@ -163,8 +176,8 @@ export default function AdminPage() {
 
           .admin-tabs {
             display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 0.3rem;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 0.25rem;
             margin-bottom: 1.25rem;
             padding: 0.3rem;
             border: 1px solid var(--border-subtle);

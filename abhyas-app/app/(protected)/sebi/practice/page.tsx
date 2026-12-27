@@ -129,7 +129,15 @@ function SebiPracticeContent() {
       <div className="head">
         <span className="badge">🎯 SEBI GRADE A – IT • SEPARATE QUESTION BANKS</span>
         <h1>SEBI IT Practice Hub</h1>
-        <p className="sub">Practice Phase I (50-MCQ banks, +2/−0.5) and Phase II (100-MCQ banks, +1/−0.25) completely independently without affecting daily streaks.</p>
+        <p className="sub">Practice Phase I (50-MCQ banks, +2/−0.5) and Phase II (100-MCQ banks, +1/−0.25) completely independently without affecting daily streaks. Questions shown here are modelled practice items unless marked official.</p>
+        <div style={{ marginTop: '0.6rem', display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <a href={`/sebi/quiz?paper=${paperCode}`} className="btn btn-secondary" style={{ fontSize: '0.8rem', padding: '0.42rem 0.75rem', textDecoration: 'none' }}>
+            🎯 Launch Custom / Adaptive Drill →
+          </a>
+          <a href="/sebi/dashboard" className="btn btn-ghost" style={{ fontSize: '0.8rem', padding: '0.42rem 0.75rem', textDecoration: 'none' }}>
+            ← 3-Module Dashboard
+          </a>
+        </div>
       </div>
 
       {/* Stats */}
