@@ -8,7 +8,6 @@ import { DailyQuiz } from '@/lib/models/DailyQuiz';
 import { isValidSebiPaperCode, SebiPaperCode } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
-export const maxDuration = 300;
 
 /**
  * POST /api/sebi/daily-quiz/generate

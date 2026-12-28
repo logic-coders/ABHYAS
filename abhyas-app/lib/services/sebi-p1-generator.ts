@@ -13,6 +13,7 @@ import {
 } from '@/lib/types';
 import { getTodayDateIST } from '@/lib/utils/date-utils';
 import { safeJsonParse } from '@/lib/services/gemini';
+import { sanitizeNonCodeMath } from '@/lib/utils/math-format';
 import {
   buildNumericSkeleton,
   checkQuestionDuplicate,
@@ -49,14 +50,15 @@ function validateRawP1(
   subj: SebiSubjectDefinition
 ): { ok: true; q: CandidateSebiP1Question } | { ok: false; reason: string } {
   if (!raw || typeof raw !== 'object') return { ok: false, reason: 'Invalid JSON object' };
-  const text = String(raw.text || '').trim();
-  const options = sanitizeFiveOptions(raw.options);
+  const text = sanitizeNonCodeMath(String(raw.text || '').trim());
+  const rawOpts = sanitizeFiveOptions(raw.options);
+  const options = rawOpts ? rawOpts.map((o) => sanitizeNonCodeMath(o)) : null;
   const correctAnswer = String(raw.correctAnswer || '')
     .trim()
     .toUpperCase()
     .replace(/[^A-E]/g, '')
     .slice(0, 1);
-  const explanation = String(raw.explanation || '').trim();
+  const explanation = sanitizeNonCodeMath(String(raw.explanation || '').trim());
   const diffRaw = String(raw.difficulty || 'medium').toLowerCase();
   const difficulty: 'easy' | 'medium' | 'hard' =
     diffRaw === 'easy' || diffRaw === 'hard' ? diffRaw : 'medium';
@@ -123,6 +125,7 @@ CRITICAL SCOPE RULES:
 - Every MCQ MUST have **EXACTLY 5 distinct, plausible options** labeled "A. ...", "B. ...", "C. ...", "D. ...", "E. ..." (avoid lazy filler like "None of these" on every question; use genuinely plausible technical distractors!).
 - Write clear **point-wise explanations**:
   "Step 1: [Rule/concept/schema]. Step 2: [Trace/query evaluation/calculation]. Step 3: [Why option X is right]. Step 4: [Why key distractors fail]."
+- **NO RAW LaTeX** ($...$, $$...$$, \\Theta, \\log, \\times, \\frac, \\mathcal)! Write ALL math & Big-O complexity in clean readable Unicode: O(N log N), O(N²), Θ(1), Θ(log N), Ω(n), T(n) = T(n-1) + c, 2ⁿ, ×, ≤, ≥.
 - ZERO typos, zero raw \\uXXXX escapes, zero draft monologue ("wait", "let me check", "hmm").
 ${avoidBlock}
 

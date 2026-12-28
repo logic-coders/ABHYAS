@@ -8,7 +8,6 @@ import { SebiCodingLanguage, SebiCodingTier } from '@/lib/types';
 import { gradeSebiCodingSubmission } from '@/lib/services/sebi-coding-grader';
 
 export const dynamic = 'force-dynamic';
-export const maxDuration = 120;
 
 /**
  * POST /api/sebi/practice/answer

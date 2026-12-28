@@ -11,7 +11,6 @@ import { getTodayDateIST } from '@/lib/utils/date-utils';
 import { generateSebiCustomQuestions, SebiCustomDifficulty } from '@/lib/services/sebi-custom-generator';
 
 export const dynamic = 'force-dynamic';
-export const maxDuration = 180;
 
 /**
  * POST /api/sebi/custom-quiz/start

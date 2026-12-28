@@ -15,6 +15,20 @@ interface PointWiseExplanationProps {
   } | null;
 }
 
+function renderWithInlineCode(text: string) {
+  const parts = String(text || '').split(/(`[^`\n]+`)/g);
+  return parts.map((part, i) => {
+    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
+      return (
+        <code key={i} className="pw-inline-code">
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    return part;
+  });
+}
+
 export default function PointWiseExplanation({
   explanation,
   explanationHi,
@@ -56,7 +70,7 @@ export default function PointWiseExplanation({
               <span className="pw-bullet">{idx + 1}</span>
               <div className="pw-body">
                 {pt.label && <strong className="pw-step-label">{pt.label}:</strong>}{' '}
-                <span>{pt.content}</span>
+                <span>{renderWithInlineCode(pt.content)}</span>
               </div>
             </li>
           ))
@@ -192,6 +206,15 @@ export default function PointWiseExplanation({
         .pw-step-label {
           color: #38bdf8;
           font-weight: 800;
+        }
+        .pw-body :global(.pw-inline-code) {
+          font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+          font-size: 0.88em;
+          padding: 0.08em 0.34em;
+          border-radius: 4px;
+          background: rgba(148, 163, 184, 0.16);
+          border: 1px solid rgba(148, 163, 184, 0.28);
+          color: var(--text-primary);
         }
         .pw-hi-section {
           margin-top: 0.85rem;

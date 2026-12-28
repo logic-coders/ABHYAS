@@ -91,7 +91,7 @@ export async function POST(request: NextRequest) {
       isToday && !streak.isTodayCompleted && priorCompleted === 0 ? 'official' : 'retake';
 
     const now = Date.now();
-    const durationMinutes = quiz.durationMinutes || 80;
+    const durationMinutes = quiz.durationMinutes || (quiz.dayType === 'FULL_MERIT' ? 120 : 80);
     const expiresAt = new Date(now + durationMinutes * 60 * 1000).toISOString();
     const attemptId = uuidv4();
 

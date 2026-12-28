@@ -64,10 +64,10 @@ export default function MobileBottomNav() {
     : activeExam === 'SEBI'
     ? [
         { href: '/sebi/dashboard', label: 'Home', active: pathname === '/sebi/dashboard', icon: '🏠' },
-        { href: '/sebi/phase1-learn', label: 'P1 IT', active: pathname?.startsWith('/sebi/phase1-learn'), icon: '📘' },
-        { href: '/sebi/phase2-learn', label: 'P2 IT', active: pathname?.startsWith('/sebi/phase2-learn'), icon: '💻' },
+        { href: '/sebi/practice', label: 'Practice', active: pathname?.startsWith('/sebi/practice'), icon: '📝' },
+        { href: '/sebi/quiz', label: 'Quiz', active: pathname?.startsWith('/sebi/quiz'), icon: '🎯' },
         { href: '/sebi/english', label: 'English', active: pathname?.startsWith('/sebi/english'), icon: '✍️' },
-        { href: '/sebi/quiz', label: 'Quiz', active: pathname?.startsWith('/sebi/quiz') || pathname?.startsWith('/sebi/practice'), icon: '🎯' },
+        { href: '/profile', label: 'Profile', active: pathname === '/profile', icon: '👤' },
       ]
     : activeExam === 'RBI'
     ? [

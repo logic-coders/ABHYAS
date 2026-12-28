@@ -13,6 +13,7 @@ import {
 } from '@/lib/types';
 import { getTodayDateIST } from '@/lib/utils/date-utils';
 import { safeJsonParse } from '@/lib/services/gemini';
+import { sanitizeNonCodeMath } from '@/lib/utils/math-format';
 import {
   buildNumericSkeleton,
   checkQuestionDuplicate,
@@ -50,14 +51,15 @@ function validateRawP2Mcq(
   subj: SebiSubjectDefinition
 ): { ok: true; q: CandidateSebiP1Question } | { ok: false; reason: string } {
   if (!raw || typeof raw !== 'object') return { ok: false, reason: 'Invalid JSON object' };
-  const text = String(raw.text || '').trim();
-  const options = sanitizeFiveOptions(raw.options);
+  const text = sanitizeNonCodeMath(String(raw.text || '').trim());
+  const rawOpts = sanitizeFiveOptions(raw.options);
+  const options = rawOpts ? rawOpts.map((o) => sanitizeNonCodeMath(o)) : null;
   const correctAnswer = String(raw.correctAnswer || '')
     .trim()
     .toUpperCase()
     .replace(/[^A-E]/g, '')
     .slice(0, 1);
-  const explanation = String(raw.explanation || '').trim();
+  const explanation = sanitizeNonCodeMath(String(raw.explanation || '').trim());
   const diffRaw = String(raw.difficulty || 'medium').toLowerCase();
   const difficulty: 'easy' | 'medium' | 'hard' =
     diffRaw === 'easy' || diffRaw === 'hard' ? diffRaw : 'medium';
@@ -149,6 +151,7 @@ CRITICAL SCOPE RULES:
 - Every MCQ MUST have **EXACTLY 5 distinct, plausible options** labeled "A. ...", "B. ...", "C. ...", "D. ...", "E. ..." and ONE indisputable answer.
 - Write concise **point-wise explanations**:
   "Step 1: [Concept / rule / DS invariant]. Step 2: [Line-by-line dry-run trace or recurrence]. Step 3: [Why option X is right]. Step 4: [Why key distractors fail]."
+- **NO RAW LaTeX** ($...$, $$...$$, \\Theta, \\log, \\times, \\frac, \\mathcal)! Write ALL math & Big-O complexity in clean readable Unicode: O(N log N), O(N²), Θ(1), Θ(log N), Ω(n), T(n) = T(n-1) + c, 2ⁿ, ×, ≤, ≥.
 - ZERO typos, zero raw \\uXXXX escapes, zero draft thoughts ("wait", "let me check", "hmm").
 - Ensure valid JSON string escaping inside code blocks and regexes (escape backslashes as \\\\, e.g. \\\\d, \\\\n, and escape inner double quotes as \\").
 ${avoidBlock}
@@ -182,6 +185,7 @@ export async function generateSebiP2DailyQuiz(options?: {
   const plan = getSebiCurriculumDay(quizDate, PAPER_CODE);
   const lockOwner = uuidv4();
   const nowIso = new Date().toISOString();
+  const deadlineMs = Date.now() + 240_000; // Leave 60s headroom under Vercel 300s limit
 
   const existing = (await DailyQuiz.findOne({
     examCode: 'SEBI',
@@ -210,6 +214,22 @@ export async function generateSebiP2DailyQuiz(options?: {
   }
 
   const quizId = existing?.id || uuidv4();
+
+  // Resume support: load any unpublished 2-pass-verified checkpoint rows saved for THIS quizId
+  const canResume = existing?.status !== 'PUBLISHED' && (!existing?.dayType || existing.dayType === 'P2_IT_MCQ');
+  const checkpointedDocs = canResume
+    ? ((await Question.find({
+        examCode: 'SEBI',
+        paperCode: PAPER_CODE,
+        publishedInQuizId: quizId,
+        isPublished: false,
+        'metadata.pass1Verified': true,
+        'metadata.pass2Verified': true,
+      })
+        .select('id subjectCode difficulty metadata')
+        .lean()) as any[])
+    : [];
+
   await DailyQuiz.findOneAndUpdate(
     { examCode: 'SEBI', paperCode: PAPER_CODE, quizDate },
     {
@@ -232,7 +252,7 @@ export async function generateSebiP2DailyQuiz(options?: {
         },
         status: 'GENERATING',
         failureReason: null,
-        progressValidated: 0,
+        progressValidated: checkpointedDocs.length,
         progressTarget: TOTAL_Q,
         lockOwner,
         lockedAt: nowIso,
@@ -308,14 +328,23 @@ export async function generateSebiP2DailyQuiz(options?: {
       }
     }
 
-    const allAccepted: ValidatedSebiP2Mcq[] = [];
+    const batchLabelSet = new Set(batches.map((b) => b.label));
+    const checkpointByBatch = new Map<string, any[]>();
+    for (const d of checkpointedDocs) {
+      const k = d.metadata?.syllabusUnit || '';
+      if (!batchLabelSet.has(k)) continue;
+      const arr = checkpointByBatch.get(k) || [];
+      arr.push(d);
+      checkpointByBatch.set(k, arr);
+    }
+
     let totalDup = 0;
     let totalInv = 0;
     let totalRep = 0;
     let totalFixes = 0;
     let anyEmb = false;
     const providers = new Set<string>();
-    let progress = 0;
+    let progress = checkpointedDocs.filter((d) => batchLabelSet.has(d.metadata?.syllabusUnit || '')).length;
     let progressChain = Promise.resolve();
 
     const bumpProgress = (delta: number) => {
@@ -326,18 +355,69 @@ export async function generateSebiP2DailyQuiz(options?: {
       });
     };
 
-    const runBatch = async (item: (typeof batches)[number]) => {
+    const persistBatch = async (item: (typeof batches)[number], docs: ValidatedSebiP2Mcq[]) => {
+      const savedAt = new Date().toISOString();
+      const dbDocs = docs.map((q) => ({
+        id: q.id,
+        examCode: 'SEBI',
+        paperCode: PAPER_CODE,
+        subjectCode: q.subjectCode,
+        subjectName: q.subjectName,
+        topic: q.topic,
+        questionType: 'MCQ',
+        difficulty: q.difficulty,
+        text: q.text,
+        options: q.options,
+        correctAnswer: q.correctAnswer,
+        explanation: q.explanation,
+        fingerprint: q.fingerprint,
+        numericSkeleton: q.numericSkeleton,
+        tokens: q.tokens,
+        embedding: q.embedding || [],
+        source: 'ai-daily',
+        generatedDate: quizDate,
+        isPublished: false, // Checkpointed until exact 100/100 verified!
+        publishedInQuizId: quizId,
+        curriculumMeta: {
+          stage: plan.stage,
+          weekNumber: plan.weekNumber,
+          dayNumber: plan.dayNumber,
+          unit: plan.focusTopicBySubject[q.subjectCode] || q.topic,
+        },
+        metadata: {
+          treMusicRelevant: false,
+          syllabusUnit: item.label, // Tracks DS-1..STR-1 for zero-loss checkpoint resume
+          provider: q.provider || 'gemini',
+          model: q.model || 'gemini-2.5-flash',
+          marks: 1,
+          pass1Verified: true,
+          pass2Verified: true,
+          verifiedAt: savedAt,
+          verificationNotes: q.verificationNotes || 'Pass 1 blind-solve matched (5-opt); Pass 2 clean',
+        },
+        createdAt: savedAt,
+      }));
+      await Question.insertMany(dbDocs, { ordered: false }).catch((err: any) => {
+        if (err?.code !== 11000 && !Array.isArray(err?.writeErrors)) throw err;
+      });
+    };
+
+    const runBatch = async (item: (typeof batches)[number], neededTotal: number) => {
       const accepted: ValidatedSebiP2Mcq[] = [];
       let attempts = 0;
       const MAX_ATTEMPTS = 8;
       const histAvoid = [...(avoidBySubj.get(item.subj.code) || [])];
 
-      while (accepted.length < item.count && attempts < MAX_ATTEMPTS) {
+      while (accepted.length < neededTotal && attempts < MAX_ATTEMPTS) {
+        if (Date.now() > deadlineMs) {
+          console.warn(`[SEBI-P2-MCQ][${item.label}] Pausing at deadline (${accepted.length}/${neededTotal}).`);
+          break;
+        }
         attempts++;
-        const needed = item.count - accepted.length;
+        const needed = neededTotal - accepted.length;
         const prompt = buildP2McqPrompt({
           subj: item.subj,
-          needed: Math.min(needed + 2, 12),
+          needed: Math.min(needed + (attempts > 1 ? 3 : 2), 12),
           batchLabel: item.label,
           archetypeFocus: item.archetype,
           diffCounts: plan.difficultyCounts(needed),
@@ -410,8 +490,9 @@ export async function generateSebiP2DailyQuiz(options?: {
         totalInv += verified.rejected.length;
         totalFixes += verified.fixesApplied;
 
+        const newlyAccepted: ValidatedSebiP2Mcq[] = [];
         for (const q of verified.approved) {
-          if (accepted.length >= item.count) break;
+          if (accepted.length >= neededTotal) break;
           if (!q.pass1Verified || !q.pass2Verified) {
             totalInv++;
             continue;
@@ -431,14 +512,19 @@ export async function generateSebiP2DailyQuiz(options?: {
           const id = uuidv4();
           const finalDoc: ValidatedSebiP2Mcq = { ...q, id, fingerprint: fp, numericSkeleton: skel, tokens, embedding: emb };
           accepted.push(finalDoc);
+          newlyAccepted.push(finalDoc);
           referenceRecords.push({ id, fingerprint: fp, numericSkeleton: skel, tokens, text: q.text, embedding: emb });
           if (attempts > 1) totalRep++;
           bumpProgress(1);
         }
+
+        if (newlyAccepted.length > 0) {
+          await persistBatch(item, newlyAccepted);
+        }
       }
 
-      if (accepted.length < item.count) {
-        throw new Error(`${item.label}: generated ${accepted.length}/${item.count}`);
+      if (accepted.length < neededTotal) {
+        throw new Error(`${item.label}: generated ${accepted.length}/${neededTotal} remaining`);
       }
       return accepted;
     };
@@ -450,9 +536,15 @@ export async function generateSebiP2DailyQuiz(options?: {
     const worker = async () => {
       while (cursor < batches.length) {
         const b = batches[cursor++];
+        const have = (checkpointByBatch.get(b.label) || []).length;
+        const needed = Math.max(0, b.count - have);
+        if (needed === 0) continue;
+        if (Date.now() > deadlineMs) {
+          errors.push(`${b.label}: ${have}/${b.count} (paused at safety buffer)`);
+          continue;
+        }
         try {
-          const batchRes = await runBatch(b);
-          allAccepted.push(...batchRes);
+          await runBatch(b, needed);
         } catch (err: any) {
           errors.push(err?.message || String(err));
         }
@@ -462,27 +554,50 @@ export async function generateSebiP2DailyQuiz(options?: {
     await Promise.all(Array.from({ length: CONCURRENCY }, () => worker()));
     await progressChain;
 
-    if (allAccepted.length !== TOTAL_Q || errors.length > 0) {
-      const reason = `Incomplete SEBI Phase II IT MCQ generation (${allAccepted.length}/${TOTAL_Q}). ${errors.join('; ')}`;
-      await DailyQuiz.updateOne(
-        { id: quizId },
-        { $set: { status: 'FAILED', failureReason: reason, lockedAt: null, lockOwner: null } }
-      );
-      return { success: false, paperCode: PAPER_CODE, quizId, quizDate, status: 'FAILED', failureReason: reason };
+    // Reload authoritative checkpointed verified rows directly from DB before publishing
+    const verifiedDbDocs = (await Question.find({
+      examCode: 'SEBI',
+      paperCode: PAPER_CODE,
+      publishedInQuizId: quizId,
+      isPublished: false,
+      'metadata.pass1Verified': true,
+      'metadata.pass2Verified': true,
+    })
+      .select('id subjectCode difficulty metadata')
+      .lean()) as any[];
+
+    const byBatch = new Map<string, any[]>();
+    for (const d of verifiedDbDocs) {
+      const k = d.metadata?.syllabusUnit || '';
+      if (!batchLabelSet.has(k)) continue;
+      const arr = byBatch.get(k) || [];
+      arr.push(d);
+      byBatch.set(k, arr);
     }
 
-    const unverified = allAccepted.filter((q) => !q.pass1Verified || !q.pass2Verified).length;
-    if (unverified > 0) {
-      const reason = `2-Pass verification assertion failed on ${unverified} question(s).`;
+    const chosen: any[] = [];
+    const missing: string[] = [];
+    for (const b of batches) {
+      const bucket = byBatch.get(b.label) || [];
+      if (bucket.length < b.count) {
+        missing.push(`${b.label} (${bucket.length}/${b.count})`);
+      } else {
+        chosen.push(...bucket.slice(0, b.count));
+      }
+    }
+
+    if (chosen.length !== TOTAL_Q || missing.length > 0) {
+      const savedCount = batches.reduce((acc, b) => acc + Math.min((byBatch.get(b.label) || []).length, b.count), 0);
+      const reason = `Checkpointed ${savedCount}/${TOTAL_Q} SEBI Phase II IT MCQs — resume retries remaining units only. Missing: ${missing.join(', ') || errors.join('; ')}`;
       await DailyQuiz.updateOne(
         { id: quizId },
-        { $set: { status: 'FAILED', failureReason: reason, lockedAt: null, lockOwner: null } }
+        { $set: { status: 'FAILED', progressValidated: savedCount, failureReason: reason, lockedAt: null, lockOwner: null } }
       );
       return { success: false, paperCode: PAPER_CODE, quizId, quizDate, status: 'FAILED', failureReason: reason };
     }
 
     // Shuffle cleanly
-    const shuffled = [...allAccepted];
+    const shuffled = [...chosen];
     for (let i = shuffled.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
@@ -496,45 +611,7 @@ export async function generateSebiP2DailyQuiz(options?: {
     }
 
     const publishedAt = new Date().toISOString();
-    const qDocs = shuffled.map((q) => ({
-      id: q.id,
-      examCode: 'SEBI',
-      paperCode: PAPER_CODE,
-      subjectCode: q.subjectCode,
-      subjectName: q.subjectName,
-      topic: q.topic,
-      questionType: 'MCQ',
-      difficulty: q.difficulty,
-      text: q.text,
-      options: q.options,
-      correctAnswer: q.correctAnswer,
-      explanation: q.explanation,
-      fingerprint: q.fingerprint,
-      numericSkeleton: q.numericSkeleton,
-      tokens: q.tokens,
-      embedding: q.embedding || [],
-      source: 'ai-daily',
-      generatedDate: quizDate,
-      isPublished: true,
-      publishedInQuizId: quizId,
-      curriculumMeta: {
-        stage: plan.stage,
-        weekNumber: plan.weekNumber,
-        dayNumber: plan.dayNumber,
-        unit: plan.focusTopicBySubject[q.subjectCode] || q.topic,
-      },
-      metadata: {
-        treMusicRelevant: false,
-        provider: q.provider || 'gemini',
-        model: q.model || 'gemini-2.5-flash',
-        marks: 1,
-        pass1Verified: true,
-        pass2Verified: true,
-        verifiedAt: publishedAt,
-        verificationNotes: q.verificationNotes || 'Pass 1 blind-solve matched (5-opt); Pass 2 clean',
-      },
-      createdAt: publishedAt,
-    }));
+    const chosenIds = shuffled.map((q) => q.id);
 
     const linkDocs = shuffled.map((q, idx) => ({
       id: uuidv4(),
@@ -563,7 +640,11 @@ export async function generateSebiP2DailyQuiz(options?: {
         if (existing?.id) {
           await DailyQuizQuestion.deleteMany({ dailyQuizId: quizId, examCode: 'SEBI' }, { session });
         }
-        await Question.insertMany(qDocs, { session });
+        await Question.updateMany(
+          { examCode: 'SEBI', paperCode: PAPER_CODE, id: { $in: chosenIds } },
+          { $set: { isPublished: true, generatedDate: quizDate, publishedInQuizId: quizId } },
+          { session }
+        );
         await DailyQuizQuestion.insertMany(linkDocs, { session });
         await DailyQuiz.updateOne(
           { id: quizId },

@@ -12,7 +12,6 @@ import { generateRbiCustomQuestions, RBI_FULL_PAPER_CODE } from '@/lib/services/
 import { finalizeRbiAttempt } from '@/lib/services/rbi-attempt-service';
 
 export const dynamic = 'force-dynamic';
-export const maxDuration = 240;
 
 /**
  * POST /api/rbi/attempts/start

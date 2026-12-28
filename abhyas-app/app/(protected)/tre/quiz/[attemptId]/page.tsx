@@ -11,7 +11,7 @@ interface TreQuestionDTO {
   subjectCode: string;
   subjectName: string;
   topic: string;
-  difficulty: 'easy' | 'medium' | 'hard';
+  difficulty: 'easy' | 'medium' | 'hard' | 'advanced';
   text: string;
   options: string[];
   textHi: string;
@@ -53,7 +53,7 @@ export default function TreExamEnginePage() {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [markedSet, setMarkedSet] = useState<Set<number>>(new Set());
   const [visitedSet, setVisitedSet] = useState<Set<number>>(new Set([1]));
-  const [secondsLeft, setSecondsLeft] = useState<number>(80 * 60);
+  const [secondsLeft, setSecondsLeft] = useState<number>(120 * 60);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
@@ -176,7 +176,7 @@ export default function TreExamEnginePage() {
     return (
       <div className="container" style={{ padding: '4rem 1rem', textAlign: 'center' }}>
         <div className="spinner" style={{ margin: '0 auto 1rem' }} />
-        <p style={{ color: 'var(--text-secondary)' }}>Loading your 80-question bilingual TRE exam...</p>
+        <p style={{ color: 'var(--text-secondary)' }}>Loading your bilingual TRE exam...</p>
       </div>
     );
   }
@@ -256,6 +256,14 @@ export default function TreExamEnginePage() {
   };
 
   const hasDistinctHiStem = Boolean(q.textHi && q.textHi.trim() !== q.text.trim());
+  const firstGsIdx = questions.findIndex((item) => item.subjectCode !== 'MUSIC');
+  const firstMusicIdx = questions.findIndex((item) => item.subjectCode === 'MUSIC');
+  const hasBothSections = firstGsIdx !== -1 && firstMusicIdx !== -1;
+  const gsQuestions = hasBothSections ? questions.filter((item) => item.subjectCode !== 'MUSIC') : [];
+  const musicQuestions = hasBothSections ? questions.filter((item) => item.subjectCode === 'MUSIC') : [];
+  const gsAttempted = gsQuestions.filter((item) => Boolean(answers[String(item.number)]?.trim())).length;
+  const musicAttempted = musicQuestions.filter((item) => Boolean(answers[String(item.number)]?.trim())).length;
+  const activeSection = q.subjectCode === 'MUSIC' ? 'MUSIC' : 'GS';
 
   return (
     <div className="tre-cbt-shell">
@@ -282,6 +290,25 @@ export default function TreExamEnginePage() {
           </button>
         </div>
       </header>
+
+      {hasBothSections && (
+        <div className="cbt-section-bar">
+          <button
+            type="button"
+            className={`sec-pill ${activeSection === 'GS' ? 'active-gs' : ''}`}
+            onClick={() => goToIndex(firstGsIdx)}
+          >
+            Part II: General Studies ({gsAttempted}/{gsQuestions.length})
+          </button>
+          <button
+            type="button"
+            className={`sec-pill ${activeSection === 'MUSIC' ? 'active-music' : ''}`}
+            onClick={() => goToIndex(firstMusicIdx)}
+          >
+            Part III: Music ({musicAttempted}/{musicQuestions.length})
+          </button>
+        </div>
+      )}
 
       <div className="cbt-body">
         <main className="cbt-question-pane">
@@ -449,7 +476,20 @@ export default function TreExamEnginePage() {
         .diff-easy { background: rgba(34, 197, 94, 0.15); color: #4ade80; }
         .diff-medium { background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
         .diff-hard { background: rgba(239, 68, 68, 0.15); color: #f87171; }
+        .diff-advanced { background: rgba(168, 85, 247, 0.2); color: #d8b4fe; }
         .q-type { font-size: 0.68rem; font-weight: 800; padding: 0.18rem 0.5rem; border-radius: 4px; background: var(--bg-glass-strong); color: var(--text-primary); }
+
+        .cbt-section-bar {
+          display: flex; align-items: center; gap: 0.55rem; padding: 0.55rem 1.25rem;
+          background: var(--bg-secondary); border-bottom: 1px solid var(--border-subtle); overflow-x: auto;
+        }
+        .sec-pill {
+          padding: 0.42rem 0.85rem; border-radius: 999px; border: 1px solid var(--border-medium);
+          background: var(--bg-card); color: var(--text-secondary); font-size: 0.78rem; font-weight: 700;
+          cursor: pointer; white-space: nowrap; transition: all 0.15s ease;
+        }
+        .sec-pill.active-gs { background: rgba(245, 158, 11, 0.18); border-color: #f59e0b; color: #fcd34d; }
+        .sec-pill.active-music { background: rgba(139, 92, 246, 0.22); border-color: #8b5cf6; color: #ddd6fe; }
 
         .q-stem-card {
           background: var(--exam-card-bg); border: 1px solid var(--border-medium);

@@ -5,7 +5,6 @@ import { reverifyQuestionsWithLLM } from '@/lib/parsers/llm-verifier';
 import { getCurrentUser } from '@/lib/utils/auth';
 
 export const dynamic = 'force-dynamic';
-export const maxDuration = 60; // 60s max execution for LLM verification
 
 export async function POST(request: NextRequest) {
   try {

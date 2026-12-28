@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useTheme } from '@/lib/context/theme-context';
+import SebiStemRenderer, { SebiInlineText } from '@/components/sebi/SebiStemRenderer';
 
 interface P1Question {
   number: number;
@@ -216,7 +217,7 @@ export default function SebiPhase1ExamPage() {
             <span className={`diff d-${q.difficulty}`}>{q.difficulty.toUpperCase()}</span>
           </div>
 
-          <div className="stem-card">{q.text}</div>
+          <div className="stem-card"><SebiStemRenderer text={q.text} /></div>
 
           <div className="opts">
             {q.options.map((opt, idx) => {
@@ -226,7 +227,7 @@ export default function SebiPhase1ExamPage() {
               return (
                 <button key={letter} type="button" className={`opt ${sel ? 'sel' : ''}`} onClick={() => pick(letter)}>
                   <span className="ol">{letter}</span>
-                  <span className="ot">{body || opt}</span>
+                  <span className="ot"><SebiInlineText text={body || opt} /></span>
                 </button>
               );
             })}

@@ -1,4 +1,5 @@
 import { safeJsonParse } from '@/lib/services/gemini';
+import { sanitizeNonCodeMath } from '@/lib/utils/math-format';
 
 export const SEBI_GEMINI_MODELS = [
   'gemini-2.5-flash',
@@ -249,8 +250,9 @@ For EACH question:
 2. Confirm NO typos, syntax errors in code/SQL snippets, literal \\uXXXX escapes, or redundant/duplicate options among A–E.
 3. Cross-check EVERY step, trace, and claim in "explanation" against "verifiedAnswer" AND "independentWork".
 4. Ensure "explanation" is clear and point-wise ("Step 1: ... Step 2: ... Step 3: ... Step 4: ...").
-5. If flawed, contradictory, or unsolvable, set "reject": true.
-6. If minor typos or weak explanation exist, fix in fixedText, fixedOptions (exactly 5 unique options A–E), and fixedExplanation.
+5. NO raw LaTeX ($...$, $$...$$, \\Theta, \\log, \\times, \\frac) in text, options, or explanation — use plain readable Unicode (Θ(log N), O(N²), ×, ≤, ≥, 2ⁿ).
+6. If flawed, contradictory, or unsolvable, set "reject": true.
+7. If minor typos, raw LaTeX, or weak explanation exist, fix in fixedText, fixedOptions (exactly 5 unique options A–E), and fixedExplanation.
 
 Questions:
 ${JSON.stringify(auditPayload, null, 2)}
@@ -318,6 +320,9 @@ Return ONLY a JSON array:
         continue;
       }
 
+      q.text = sanitizeNonCodeMath(q.text);
+      q.options = q.options.map((o) => sanitizeNonCodeMath(o));
+      q.explanation = sanitizeNonCodeMath(q.explanation);
       q.correctAnswer = normalizeAE(q.correctAnswer);
       q.pass1Verified = true;
       q.pass2Verified = true;

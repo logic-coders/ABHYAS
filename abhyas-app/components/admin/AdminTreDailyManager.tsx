@@ -70,7 +70,7 @@ export default function AdminTreDailyManager() {
       if (!res.ok && res.status !== 202) {
         throw new Error(data.failureReason || data.error || 'Generation failed');
       }
-      setMsg(`TRE Quiz ${data.quizDate} (${data.dayType}): ${data.status} (${data.totalQuestions || 0}/80 Qs)`);
+      setMsg(`TRE Quiz ${data.quizDate} (${data.dayType}): ${data.status} (${data.totalQuestions || 0} Qs)`);
       await loadLogs();
     } catch (e: any) {
       setErr(e.message || 'Generation failed');
@@ -82,9 +82,9 @@ export default function AdminTreDailyManager() {
 
   return (
     <div className="glass-card tre-admin-mgr">
-      <h2 className="tm-title">🔥 TRE Daily Quiz Generator (80 Qs / 80 Mins • Bilingual)</h2>
+      <h2 className="tm-title">🔥 TRE Daily Quiz Generator (120 Qs / 120 Mins • 40 GS + 80 Music)</h2>
       <p className="tm-desc">
-        Alternates automatically between <strong>Music (80 Qs)</strong> and <strong>General Studies (80 Qs: Math, History, Geography, Science, English, Hindi)</strong> in both Hindi &amp; English with persistent deduplication and 2-pass verification.
+        Generates the complete bilingual (Hindi &amp; English) BPSC TRE Merit Paper daily at 5:00 AM IST: <strong>Part II General Studies (40 Qs)</strong> + <strong>Part III Music (80 Qs)</strong> with DB-checkpointed resume, persistent deduplication, and 4-layer verification.
       </p>
 
       <div className="tm-controls">
@@ -101,12 +101,13 @@ export default function AdminTreDailyManager() {
           onChange={(e) => setDayType(e.target.value as 'AUTO' | TreDayType)}
           aria-label="Day type"
         >
-          <option value="AUTO">Auto ({autoDayType === 'MUSIC' ? 'Music 80 Qs' : 'General 80 Qs'})</option>
-          <option value="MUSIC">Force Music (80 Qs)</option>
-          <option value="GENERAL">Force General (80 Qs)</option>
+          <option value="AUTO">Auto ({autoDayType === 'FULL_MERIT' ? 'Full Merit 120 Qs (40 GS + 80 Music)' : autoDayType === 'MUSIC' ? 'Music 80 Qs' : 'General 80 Qs'})</option>
+          <option value="FULL_MERIT">Force Full Merit (40 GS + 80 Music)</option>
+          <option value="MUSIC">Force Legacy Music (80 Qs)</option>
+          <option value="GENERAL">Force Legacy General (80 Qs)</option>
         </select>
         <button type="button" className="btn btn-primary tm-btn" disabled={isGenerating} onClick={triggerGenerate}>
-          {isGenerating ? 'Generating 80 Bilingual Qs...' : '⚡ Generate / Retry TRE Quiz'}
+          {isGenerating ? 'Generating Bilingual Qs...' : '⚡ Generate / Resume TRE Quiz'}
         </button>
         <button type="button" className="btn btn-secondary tm-btn" onClick={loadLogs}>
           ↻ Refresh

@@ -1,11 +1,64 @@
 'use client';
 
 import React from 'react';
+import { formatReadableMath } from '@/lib/utils/math-format';
+
+function renderProseWithInlineCode(text: string, keyPrefix: string) {
+  const tokens = text.split(/(`[^`\n]+`)/g);
+  return tokens.map((tok, i) => {
+    if (tok.startsWith('`') && tok.endsWith('`') && tok.length > 2) {
+      return (
+        <code key={`${keyPrefix}-c-${i}`} className="sebi-inline-code">
+          {tok.slice(1, -1)}
+        </code>
+      );
+    }
+    if (!tok) return null;
+    // Clean raw LaTeX delimiters/commands per line while preserving line breaks and spacing
+    const lines = tok.split('\n');
+    const formatted = lines
+      .map((line) => {
+        if (!line.trim()) return line;
+        const lead = line.match(/^\s*/)?.[0] || '';
+        const trail = line.match(/\s*$/)?.[0] || '';
+        return `${lead}${formatReadableMath(line)}${trail}`;
+      })
+      .join('\n');
+    return <React.Fragment key={`${keyPrefix}-t-${i}`}>{formatted}</React.Fragment>;
+  });
+}
 
 /**
- * Renders SEBI IT question stems cleanly, displaying triple-backtick code blocks
- * (Java / C++ / Python / SQL / Regex) in scrollable dark monospace frames.
+ * Renders SEBI IT question stems, options, and explanations cleanly:
+ * - Triple-backtick fenced code blocks (Java / C++ / Python / SQL / Regex / Bash) in dark monospace frames
+ * - Inline `backtick` tokens as crisp subtle code chips (never raw backticks!)
+ * - Raw LaTeX ($...$, \Theta, \log, \times, N^2) converted to clean readable Unicode outside code
  */
+export function SebiInlineText({ text }: { text: string }) {
+  return (
+    <span className="sebi-inline-wrap">
+      {renderProseWithInlineCode(String(text || ''), 'inl')}
+      <style jsx>{`
+        .sebi-inline-wrap {
+          white-space: pre-wrap;
+          word-break: break-word;
+          overflow-wrap: anywhere;
+        }
+        .sebi-inline-wrap :global(.sebi-inline-code) {
+          font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+          font-size: 0.88em;
+          padding: 0.1em 0.36em;
+          border-radius: 4px;
+          background: rgba(148, 163, 184, 0.16);
+          border: 1px solid rgba(148, 163, 184, 0.28);
+          color: var(--text-primary);
+          white-space: break-spaces;
+        }
+      `}</style>
+    </span>
+  );
+}
+
 export default function SebiStemRenderer({ text }: { text: string }) {
   const safeText = String(text || '');
   const parts = safeText.split(/(```[\s\S]*?```)/g);
@@ -34,7 +87,7 @@ export default function SebiStemRenderer({ text }: { text: string }) {
         if (!part) return null;
         return (
           <span key={idx} className="sebi-stem-text">
-            {part}
+            {renderProseWithInlineCode(part, `p-${idx}`)}
           </span>
         );
       })}
@@ -49,7 +102,18 @@ export default function SebiStemRenderer({ text }: { text: string }) {
         .sebi-stem-text {
           white-space: pre-wrap;
           word-break: break-word;
+          overflow-wrap: anywhere;
           line-height: 1.62;
+        }
+        .sebi-stem-text :global(.sebi-inline-code) {
+          font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+          font-size: 0.88em;
+          padding: 0.1em 0.36em;
+          border-radius: 4px;
+          background: rgba(148, 163, 184, 0.16);
+          border: 1px solid rgba(148, 163, 184, 0.28);
+          color: var(--text-primary);
+          white-space: break-spaces;
         }
         .sebi-code-wrap {
           background: #0d1117;

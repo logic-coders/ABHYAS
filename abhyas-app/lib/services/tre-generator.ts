@@ -8,6 +8,8 @@ import { Question } from '@/lib/models/Question';
 import {
   TRE_SUBJECTS,
   TRE_SUBJECT_BY_CODE,
+  TRE_GS_DAILY_QUESTIONS,
+  TRE_MUSIC_DAILY_QUESTIONS,
   TRE_TOTAL_DAILY_QUESTIONS,
   TRE_DAILY_DURATION_MINUTES,
   TreDayType,
@@ -24,13 +26,21 @@ import {
   normalizeQuestionFingerprint,
 } from '@/lib/services/question-dedup';
 import { CandidateTreQuestion, verifyTreQuestionsTwoPass } from '@/lib/services/tre-verifier';
+import {
+  getTreGsCurriculumDay,
+  getTreMusicCurriculumDay,
+  TreMusicCurriculumDayPlan,
+  TreGsUnitBatchPlan,
+} from '@/lib/services/tre-curriculum';
+import { TreMusicCategory } from '@/lib/data/tre-music-syllabus';
 
 const GEMINI_MODELS = [
-  'gemini-3-flash-preview',
+  'gemini-2.5-flash',
   'gemini-3.1-flash-lite',
   'gemini-flash-lite-latest',
-  'gemini-2.5-flash',
+  'gemini-3-flash-preview',
 ];
+const genCooldownUntil = new Map<string, number>();
 const LOCK_STALE_MS = 10 * 60 * 1000;
 
 interface ValidatedTreQuestion extends CandidateTreQuestion {
@@ -43,42 +53,83 @@ interface ValidatedTreQuestion extends CandidateTreQuestion {
 
 interface TreBatchPlan {
   label: string;
+  section: 'GS' | 'MUSIC' | 'LEGACY_GENERAL';
   subjectCode: string;
   subjectName: string;
+  syllabusUnit: string;
   focusTopic: string;
+  secondaryHotspot?: string;
+  categoryFocus?: TreMusicCategory[];
+  stageNumber?: number;
+  stageName?: string;
+  weekNumber?: number;
+  dayNumber?: number;
+  academicRefs?: string[];
   count: number;
   easyCount: number;
   mediumCount: number;
   hardCount: number;
+  advancedCount: number;
 }
 
-const MUSIC_BATCH_TOPICS = [
-  { label: 'Naad-Shruti-Swara', focus: 'Naad, Shruti (22 Shrutis), Swara (Shuddha/Komal/Tivra), Saptak, Alankar, and basic acoustic concepts of Indian music', count: 10 },
-  { label: 'Thaats-Bhatkhande', focus: 'The 10 Thaats of Bhatkhande (Bilawal, Kalyan, Khamaj, Bhairav, Bhairavi, Asavari, Todi, Poorvi, Marwa, Kafi), Ashraya ragas, and classification', count: 10 },
-  { label: 'Raga-Lakshana', focus: 'Raga rules: Vadi, Samvadi, Anuvadi, Vivadi, Pakad, Aroha-Avaroha, Jati (Audav/Shadav/Sampurna), Time theory (Sandhiprakash, Purvanga/Uttaranga)', count: 10 },
-  { label: 'Tala-Layakari', focus: 'Tala theory & major Talas: Matra, Vibhag, Sam, Tali, Khali, Teental, Ektaal, Chautaal, Jhaptal, Rupak, Dadra, Keherwa, Dhamar, Tilwada, Sultaal, Layakari', count: 10 },
-  { label: 'Musical-Forms', focus: 'Classical, semi-classical & folk forms: Dhrupad, Dhamar, Khayal (Bada/Chhota), Thumri, Tappa, Tarana, Bhajan, Ghazal, Chaiti, Kajri, Folk music of Bihar', count: 10 },
-  { label: 'Gharanas-Masters', focus: 'Gharanas & eminent musicians: Gwalior, Agra, Kirana, Patiala, Jaipur-Atrauli, Banaras, Delhi, Maihar, Senia; maestros & Padma/Bharat Ratna awardees', count: 10 },
-  { label: 'Granthas-History', focus: 'Musicological treatises & history: Natyashastra (Bharata), Brihaddeshi (Matanga), Sangeet Ratnakara (Sharangadeva), Sangeet Parijat (Ahobal), Bhatkhande, Paluskar, Amir Khusrau, Tansen', count: 10 },
-  { label: 'Instruments-Carnatic', focus: 'Vadyavarga (Tat, Sushir, Avanaddha, Ghana), tuning/playing techniques, Bhatkhande & Paluskar notation systems, and Carnatic music fundamentals (Melakarta, 7 Suladi Talas)', count: 10 },
-];
+function buildTrePlans(
+  dayType: TreDayType,
+  musicCurriculum: TreMusicCurriculumDayPlan | null,
+  gsPlans: TreGsUnitBatchPlan[] | null
+): TreBatchPlan[] {
+  const musicSubj = TRE_SUBJECT_BY_CODE.MUSIC;
 
-function buildTrePlans(dayType: TreDayType): TreBatchPlan[] {
-  if (dayType === 'MUSIC') {
-    const musicSubj = TRE_SUBJECT_BY_CODE.MUSIC;
-    return MUSIC_BATCH_TOPICS.map((t) => ({
-      label: t.label,
-      subjectCode: musicSubj.code,
-      subjectName: musicSubj.name,
-      focusTopic: t.focus,
-      count: t.count,
-      easyCount: 3,
-      mediumCount: 5,
-      hardCount: 2,
+  const musicBatchPlans: TreBatchPlan[] = musicCurriculum
+    ? musicCurriculum.unitPlans.map((up) => ({
+        label: up.unit.code,
+        section: 'MUSIC' as const,
+        subjectCode: musicSubj.code,
+        subjectName: musicSubj.name,
+        syllabusUnit: up.unit.code,
+        focusTopic: `${up.unit.name} (${up.unit.nameHi}) — PRIMARY ROTATION: ${up.subtopicFocus}`,
+        secondaryHotspot: up.secondaryHotspot,
+        categoryFocus: up.categoryFocus,
+        stageNumber: musicCurriculum.stage,
+        stageName: musicCurriculum.stageName,
+        weekNumber: musicCurriculum.weekNumber,
+        dayNumber: musicCurriculum.dayNumber,
+        academicRefs: up.unit.academicReferences,
+        count: up.count,
+        easyCount: up.difficultyCounts.easy,
+        mediumCount: up.difficultyCounts.medium,
+        hardCount: up.difficultyCounts.hard,
+        advancedCount: up.difficultyCounts.advanced,
+      }))
+    : [];
+
+  if (dayType === 'FULL_MERIT' && gsPlans && musicBatchPlans.length > 0) {
+    const gsBatchPlans: TreBatchPlan[] = gsPlans.map((gp) => ({
+      label: gp.unit.code,
+      section: 'GS' as const,
+      subjectCode: gp.unit.subjectCode,
+      subjectName: gp.unit.subjectName,
+      syllabusUnit: gp.unit.code,
+      focusTopic: `${gp.unit.name} (${gp.unit.nameHi}) — PRIMARY ROTATION: ${gp.subtopicFocus}`,
+      secondaryHotspot: gp.secondaryHotspot,
+      stageNumber: musicCurriculum?.stage,
+      stageName: musicCurriculum?.stageName,
+      weekNumber: musicCurriculum?.weekNumber,
+      dayNumber: musicCurriculum?.dayNumber,
+      academicRefs: gp.unit.academicReferences,
+      count: gp.count,
+      easyCount: gp.difficultyCounts.easy,
+      mediumCount: gp.difficultyCounts.medium,
+      hardCount: gp.difficultyCounts.hard,
+      advancedCount: gp.difficultyCounts.advanced,
     }));
+    return [...gsBatchPlans, ...musicBatchPlans]; // 7 GS (40) + 10 Music (80) = 120
   }
 
-  // GENERAL (alternate) day: Math 15, Hist 15, Ind Geo 10, Glo Geo 10, Sci 10, Eng 10, Hin 10 = 80
+  if (dayType === 'MUSIC' && musicBatchPlans.length > 0) {
+    return musicBatchPlans; // 80 Music
+  }
+
+  // Legacy GENERAL alternate day override: 80 Qs
   return TRE_SUBJECTS.filter((s) => s.generalDayCount > 0).map((s) => {
     const c = s.generalDayCount;
     const easyCount = Math.max(2, Math.floor(c * 0.25));
@@ -86,23 +137,32 @@ function buildTrePlans(dayType: TreDayType): TreBatchPlan[] {
     const mediumCount = c - easyCount - hardCount;
     return {
       label: s.code,
+      section: 'LEGACY_GENERAL' as const,
       subjectCode: s.code,
       subjectName: s.name,
+      syllabusUnit: s.code,
       focusTopic: s.topics.join('; '),
       count: c,
       easyCount,
       mediumCount,
       hardCount,
+      advancedCount: 0,
     };
   });
 }
 
-async function callGeminiTre(prompt: string): Promise<{ text: string; model: string }> {
+async function callGeminiTre(prompt: string, timeoutMs = 55000): Promise<{ text: string; model: string }> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error('GEMINI_API_KEY is not configured');
 
   let lastError: Error | null = null;
-  for (const model of GEMINI_MODELS) {
+  const now = Date.now();
+  const ordered = [
+    ...GEMINI_MODELS.filter((m) => (genCooldownUntil.get(m) || 0) <= now),
+    ...GEMINI_MODELS.filter((m) => (genCooldownUntil.get(m) || 0) > now),
+  ];
+
+  for (const model of ordered) {
     for (let attempt = 1; attempt <= 2; attempt++) {
       try {
         const res = await fetch(
@@ -111,6 +171,7 @@ async function callGeminiTre(prompt: string): Promise<{ text: string; model: str
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             cache: 'no-store',
+            signal: AbortSignal.timeout(timeoutMs),
             body: JSON.stringify({
               contents: [{ parts: [{ text: prompt }] }],
               generationConfig: {
@@ -122,17 +183,23 @@ async function callGeminiTre(prompt: string): Promise<{ text: string; model: str
           }
         );
 
-        if (res.status === 429 || res.status === 503) {
-          lastError = new Error(`${model} HTTP ${res.status}`);
-          const delayMs = attempt === 1 ? 1500 + Math.floor(Math.random() * 800) : 3500 + Math.floor(Math.random() * 1000);
-          await new Promise((r) => setTimeout(r, delayMs));
-          if (attempt === 1) continue;
+        if (res.status === 429) {
+          genCooldownUntil.set(model, Date.now() + 60_000);
+          lastError = new Error(`${model} HTTP 429`);
+          break;
+        }
+        if (res.status === 503) {
+          lastError = new Error(`${model} HTTP 503`);
+          if (attempt === 1) {
+            await new Promise((r) => setTimeout(r, 1200 + Math.floor(Math.random() * 600)));
+            continue;
+          }
           break;
         }
         if (!res.ok) {
           const errText = await res.text();
           lastError = new Error(`${model} HTTP ${res.status}: ${errText.slice(0, 180)}`);
-          break; // Try next fallback model instead of hard-failing
+          break;
         }
         const data = await res.json();
         const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
@@ -140,7 +207,11 @@ async function callGeminiTre(prompt: string): Promise<{ text: string; model: str
         return { text: text.trim(), model };
       } catch (err: any) {
         lastError = err instanceof Error ? err : new Error(String(err));
-        if (attempt === 1) await new Promise((r) => setTimeout(r, 1200));
+        if (err?.name === 'TimeoutError' || err?.name === 'AbortError') {
+          lastError = new Error(`${model} timeout after ${timeoutMs}ms`);
+          break;
+        }
+        if (attempt === 1) await new Promise((r) => setTimeout(r, 800));
       }
     }
   }
@@ -172,8 +243,13 @@ function validateTreCandidate(raw: any, plan: TreBatchPlan): { ok: boolean; ques
   const explanation = String(raw.explanation || '').trim();
   const explanationHi = String(raw.explanationHi || '').trim();
   const diffRaw = String(raw.difficulty || 'medium').toLowerCase();
-  const difficulty: 'easy' | 'medium' | 'hard' =
-    diffRaw === 'easy' || diffRaw === 'hard' ? diffRaw : 'medium';
+  const difficulty: 'easy' | 'medium' | 'hard' | 'advanced' =
+    diffRaw === 'easy' || diffRaw === 'hard' || diffRaw === 'advanced' ? diffRaw : 'medium';
+  const catRaw = String(raw.category || 'conceptual').toLowerCase();
+  const questionCategory: TreMusicCategory =
+    catRaw === 'historical' || catRaw === 'technical' || catRaw === 'analytical' || catRaw === 'application'
+      ? catRaw
+      : 'conceptual';
 
   if (text.length < 12) return { ok: false, reason: 'English stem too short' };
   if (textHi.length < 8) return { ok: false, reason: 'Hindi stem missing/too short' };
@@ -193,6 +269,9 @@ function validateTreCandidate(raw: any, plan: TreBatchPlan): { ok: boolean; ques
     question: {
       subjectCode: plan.subjectCode,
       subjectName: plan.subjectName,
+      syllabusUnit: plan.syllabusUnit,
+      questionCategory,
+      academicBasis: String(raw.academicBasis || (plan.academicRefs?.[0] ?? '')).trim().slice(0, 140),
       topic: String(raw.topic || plan.label).trim().slice(0, 80),
       difficulty,
       text,
@@ -229,23 +308,41 @@ function buildTrePrompt(params: {
       ? `For Hindi subject: write authentic Devanagari Hindi questions/options in "textHi" and "optionsHi", put a clear transliteration/English meaning in "text" and "options", and write clear point-wise explanations in both "explanation" (English) and "explanationHi" (Hindi).`
       : `BOTH English ("text", "options", "explanation") AND authentic Devanagari Hindi ("textHi", "optionsHi", "explanationHi") MUST be complete, accurate, typo-free translations matching the exact same 4 options A–D in the exact same order!`;
 
-  return `You are a senior BPSC TRE & STET paper setter creating official-standard bilingual exam questions for date ${quizDate}.
+  const musicExtraBlock =
+    plan.section === 'MUSIC'
+      ? `- Section: Part III — Music (संगीत, 80 Marks Merit Paper)
+- Preparation Stage: Stage ${plan.stageNumber} (${plan.stageName}) — Week ${plan.weekNumber}, Day ${plan.dayNumber}
+- Historical Hotspot Reinforcement: ${plan.secondaryHotspot}
+- Question Category Mix (do NOT write only one-line factual trivia!): ${plan.categoryFocus?.join(', ')}
+- Academic Reference Standard: ${plan.academicRefs?.join('; ')}
+- CALIBRATION: Maintain BPSC TRE 2.0/3.0 TGT/PGT standard, with "advanced" items pushed slightly ABOVE the historical average via statement-based/comparative/analytical distinctions strictly inside the official syllabus (NOT obscure unverifiable trivia).`
+      : plan.section === 'GS'
+      ? `- Section: Part II — General Studies (सामान्य अध्ययन, 40 Marks Merit Paper)
+- Preparation Stage: Stage ${plan.stageNumber} (${plan.stageName}) — Week ${plan.weekNumber}, Day ${plan.dayNumber}
+- PYQ Hotspot Reinforcement: ${plan.secondaryHotspot}
+- Academic Anchor: ${plan.academicRefs?.join('; ') || 'Bihar SCERT & NCERT Class 6–10'}
+- CALIBRATION: Strictly match BPSC TRE 1.0–3.0 Part II General Studies level (Bihar SCERT/NCERT Class 6–10). For Current Affairs/GA, ask ONLY verified static GA, official govt schemes, ISRO milestones, awards, and international HQs — NEVER invent unverified future or speculative 2026 news! For Bihar GK, rely ONLY on verified historical/geographical facts and official Census 2011 data.`
+      : '';
+
+  return `You are a senior BPSC TRE & STET paper setter creating official-standard ORIGINAL MODELLED bilingual exam questions (never claimed as verbatim PYQs) for date ${quizDate}.
 
 Generate EXACTLY ${needed} ${isReplacement ? 'REPLACEMENT ' : ''}brand-new, factual, typo-free Multiple Choice Questions (4 options A, B, C, D) from:
 - Subject: "${plan.subjectName}"
 - Focus area: ${plan.focusTopic}
-- Target difficulty mix: easy=${plan.easyCount}, medium=${plan.mediumCount}, hard=${plan.hardCount}
+- Target difficulty mix: easy=${plan.easyCount}, medium=${plan.mediumCount}, hard=${plan.hardCount}${plan.advancedCount > 0 ? `, advanced=${plan.advancedCount}` : ''}
+${musicExtraBlock}
 
 STRICT QUALITY RULES:
 1. ${langRule}
 2. Every question must be self-contained, factual, unambiguous, with EXACTLY ONE indisputable correct option.
 3. ZERO typing errors, spelling mistakes, literal \\uXXXX escapes, or duplicate options.
 4. For Math questions, double-check every arithmetic calculation TWICE.
-5. For Music questions, double-check all raga thaats, vadi/samvadi, tala matras/vibhags/tali/khali, grantha authors, and gharanas.
-6. Write point-wise explanations:
-   - "explanation": "Step 1: [Core fact/rule]. Step 2: [Application/derivation]. Step 3: [Why option X is right and distractors are wrong]."
-   - "explanationHi": "चरण 1: [मुख्य तथ्य/नियम]। चरण 2: [विश्लेषण]। चरण 3: [विकल्प X क्यों सही है]।"
-7. NEVER include draft monologue ("wait", "let me check", "hmm").
+5. For Music questions, double-check all raga thaats, vadi/samvadi, tala matras/vibhags/tali/khali, 10 prans, grantha authors/chapters, gharanas, and Carnatic comparisons against standard academic treatises.
+6. Write point-wise explanations distinguishing similar concepts:
+   - "explanation": "Step 1: [Core fact/rule]. Step 2: [Application/distinction]. Step 3: [Why option X is right and distractors fail]."
+   - "explanationHi": "चरण 1: [मुख्य तथ्य/नियम]। चरण 2: [विश्लेषण/अंतर]। चरण 3: [विकल्प X क्यों सही है]।"
+7. Include "category" ("conceptual" | "historical" | "technical" | "analytical" | "application") and "academicBasis" (short treatise/syllabus ref).
+8. NEVER include draft monologue ("wait", "let me check", "hmm").
 ${avoidBlock}
 
 Return ONLY a valid JSON array of EXACTLY ${needed} objects (no markdown fences):
@@ -253,6 +350,8 @@ Return ONLY a valid JSON array of EXACTLY ${needed} objects (no markdown fences)
   {
     "topic": "Specific topic",
     "difficulty": "medium",
+    "category": "analytical",
+    "academicBasis": "Sangeet Ratnakara / Bhatkhande",
     "text": "Complete question in English...",
     "options": ["A. First", "B. Second", "C. Third", "D. Fourth"],
     "textHi": "हिन्दी में पूर्ण प्रश्न...",
@@ -266,10 +365,13 @@ Return ONLY a valid JSON array of EXACTLY ${needed} objects (no markdown fences)
 
 async function generateTreBatch(params: {
   plan: TreBatchPlan;
+  neededOverride?: number;
   quizDate: string;
   referenceRecords: DedupReferenceRecord[];
   globalAvoidTexts: string[];
+  deadlineMs: number;
   onProgress?: (delta: number) => void;
+  onPersistBatch?: (docs: ValidatedTreQuestion[]) => Promise<void>;
 }): Promise<{
   accepted: ValidatedTreQuestion[];
   duplicatesRejected: number;
@@ -279,7 +381,8 @@ async function generateTreBatch(params: {
   embeddingDedupActive: boolean;
   providersUsed: Set<string>;
 }> {
-  const { plan, quizDate, referenceRecords, globalAvoidTexts } = params;
+  const { plan, quizDate, referenceRecords, globalAvoidTexts, deadlineMs } = params;
+  const targetCount = params.neededOverride ?? plan.count;
   const accepted: ValidatedTreQuestion[] = [];
   let duplicatesRejected = 0;
   let invalidRejected = 0;
@@ -288,12 +391,28 @@ async function generateTreBatch(params: {
   let embeddingDedupActive = false;
   const providersUsed = new Set<string>();
 
+  if (targetCount <= 0) {
+    return {
+      accepted,
+      duplicatesRejected,
+      invalidRejected,
+      replacementsGenerated,
+      pass2FixesApplied,
+      embeddingDedupActive,
+      providersUsed,
+    };
+  }
+
   let attempts = 0;
   const MAX_ATTEMPTS = 6;
 
-  while (accepted.length < plan.count && attempts < MAX_ATTEMPTS) {
+  while (accepted.length < targetCount && attempts < MAX_ATTEMPTS) {
+    if (Date.now() > deadlineMs) {
+      console.warn(`[TRE-Gen][${plan.label}] Stopping early at runtime deadline (${accepted.length}/${targetCount}).`);
+      break;
+    }
     attempts++;
-    const needed = plan.count - accepted.length;
+    const needed = targetCount - accepted.length;
     if (needed <= 0) break;
 
     const avoidList = [
@@ -303,7 +422,7 @@ async function generateTreBatch(params: {
 
     const prompt = buildTrePrompt({
       plan,
-      needed: Math.min(needed + (attempts > 1 ? 2 : 0), 12),
+      needed: Math.min(needed + (attempts === 1 ? 2 : 3), 16),
       quizDate,
       avoidSnippets: avoidList,
       isReplacement: attempts > 1,
@@ -387,8 +506,9 @@ async function generateTreBatch(params: {
     if (verification.approved.length === 0) continue;
 
     // Step E: Post-Pass-2 re-check dedup (in case Pass 2 reworded a stem) & enforce verification flags
+    const newlyAccepted: ValidatedTreQuestion[] = [];
     for (const q of verification.approved) {
-      if (accepted.length >= plan.count) break;
+      if (accepted.length >= targetCount) break;
       if (q.pass1Verified !== true || q.pass2Verified !== true) {
         invalidRejected++;
         continue;
@@ -425,6 +545,7 @@ async function generateTreBatch(params: {
       };
 
       accepted.push(finalDoc);
+      newlyAccepted.push(finalDoc);
       referenceRecords.push({
         id,
         fingerprint: fp,
@@ -436,6 +557,10 @@ async function generateTreBatch(params: {
 
       if (attempts > 1) replacementsGenerated++;
       params.onProgress?.(1);
+    }
+
+    if (newlyAccepted.length > 0 && params.onPersistBatch) {
+      await params.onPersistBatch(newlyAccepted);
     }
   }
 
@@ -455,34 +580,41 @@ export interface TreGenerationResult {
   quizId: string;
   quizDate: string;
   dayType: TreDayType;
-  status: 'PUBLISHED' | 'GENERATING' | 'FAILED';
+  status: 'PUBLISHED' | 'PARTIAL' | 'GENERATING' | 'FAILED';
   totalQuestions?: number;
   failureReason?: string;
 }
 
 /**
- * Generates and atomically publishes an 80-question, 80-minute bilingual (Hindi + English)
- * TRE DailyQuiz for the given date.
- * - MUSIC day: 80 Music questions
- * - GENERAL day: 80 questions across Math, Modern History, Indian Geo, Global Geo, Science, English, Hindi
+ * Generates and atomically publishes a bilingual (Hindi + English) TRE DailyQuiz for the given date.
+ * - FULL_MERIT (default daily paper): EXACT 120 Qs / 120 mins = Part II GS (40 Qs, order 1–40) + Part III Music (80 Qs, order 41–120).
+ * - Optional `sections: ['GS']` or `['MUSIC']` enables staged cron execution (5:00 / 5:05 / 5:12 AM IST) so every Vercel call stays safely under 300s.
+ * - Checkpoints every accepted batch immediately (isPublished: false, publishedInQuizId: quizId) so retries resume without losing Gemini work.
+ * - Legacy MUSIC / GENERAL overrides stay supported at 80 Qs / 80 mins.
  */
 export async function generateTreDailyQuiz(options?: {
   quizDate?: string;
   dayTypeOverride?: TreDayType;
+  sections?: ('GS' | 'MUSIC')[];
 }): Promise<TreGenerationResult> {
   await ensureExamsAndGateSubjectsSeeded();
   await connectToDatabase();
 
   const quizDate = options?.quizDate || getTodayDateIST();
   const dayType: TreDayType = options?.dayTypeOverride || getTreDayMode(quizDate);
+  const targetTotal = dayType === 'FULL_MERIT' ? TRE_TOTAL_DAILY_QUESTIONS : 80;
+  const durationMinutes = dayType === 'FULL_MERIT' ? TRE_DAILY_DURATION_MINUTES : 80;
   const lockOwner = uuidv4();
   const nowIso = new Date().toISOString();
+  const deadlineMs = Date.now() + 240_000; // Leave 60s buffer under Vercel 300s hard timeout
 
   const existing = (await DailyQuiz.findOne({ examCode: 'TRE', quizDate }).lean()) as any;
 
+  // NEVER overwrite already-published historical 80-Q ('MUSIC' | 'GENERAL') or 120-Q ('FULL_MERIT') quizzes unless explicitly overridden
   if (existing?.status === 'PUBLISHED' && !options?.dayTypeOverride) {
     const qCount = await DailyQuizQuestion.countDocuments({ dailyQuizId: existing.id, examCode: 'TRE' });
-    if (qCount === TRE_TOTAL_DAILY_QUESTIONS) {
+    const expectedExisting = existing.totalQuestions || (existing.dayType === 'FULL_MERIT' ? TRE_TOTAL_DAILY_QUESTIONS : 80);
+    if (qCount === expectedExisting && qCount > 0) {
       return {
         success: true,
         quizId: existing.id,
@@ -508,15 +640,37 @@ export async function generateTreDailyQuiz(options?: {
     }
   }
 
+  const musicCurriculum =
+    dayType === 'FULL_MERIT' || dayType === 'MUSIC' ? getTreMusicCurriculumDay(quizDate) : null;
+  const gsCurriculum = dayType === 'FULL_MERIT' ? getTreGsCurriculumDay(quizDate) : null;
+
   const quizId = existing?.id || uuidv4();
   const title =
-    dayType === 'MUSIC'
+    dayType === 'FULL_MERIT'
+      ? `Daily Streak Quiz — TRE Music Merit Paper (${quizDate})`
+      : dayType === 'MUSIC'
       ? `Daily Streak Quiz — TRE Music (${quizDate})`
       : `Daily Streak Quiz — TRE General Studies (${quizDate})`;
   const description =
-    dayType === 'MUSIC'
-      ? '80 bilingual (Hindi + English) Music questions in one holistic 80-minute timed exam.'
+    dayType === 'FULL_MERIT' && musicCurriculum
+      ? `120 bilingual (Hindi + English) BPSC TRE Merit Qs in 120 mins • Part II: General Studies (40 Qs) + Part III: Music (80 Qs) • Stage ${musicCurriculum.stage} (${musicCurriculum.stageName}) • 4-layer verified.`
+      : dayType === 'MUSIC' && musicCurriculum
+      ? `80 bilingual (Hindi + English) BPSC TRE Music Qs in 80 mins • Stage ${musicCurriculum.stage} (${musicCurriculum.stageName}) • Historical 10-unit weightage & 4-layer verification.`
       : '80 bilingual (Hindi + English) questions across Math, Modern History, Indian & Global Geography, Science, English & Hindi in one holistic 80-minute timed exam.';
+
+  // Resume support: read any unpublished checkpoint questions already verified for THIS quizId & dayType
+  const canResume = existing?.status !== 'PUBLISHED' && (!existing?.dayType || existing.dayType === dayType);
+  const checkpointedDocs = canResume
+    ? ((await Question.find({
+        examCode: 'TRE',
+        publishedInQuizId: quizId,
+        isPublished: false,
+        'metadata.pass1Verified': true,
+        'metadata.pass2Verified': true,
+      })
+        .select('id subjectCode difficulty curriculumMeta metadata')
+        .lean()) as any[])
+    : [];
 
   await DailyQuiz.findOneAndUpdate(
     { examCode: 'TRE', quizDate },
@@ -527,13 +681,24 @@ export async function generateTreDailyQuiz(options?: {
         quizDate,
         title,
         description,
-        totalQuestions: TRE_TOTAL_DAILY_QUESTIONS,
-        durationMinutes: TRE_DAILY_DURATION_MINUTES,
+        totalQuestions: targetTotal,
+        durationMinutes,
         dayType,
+        ...(musicCurriculum
+          ? {
+              curriculumMeta: {
+                stage: musicCurriculum.stage,
+                stageName: musicCurriculum.stageName,
+                weekNumber: musicCurriculum.weekNumber,
+                dayNumber: musicCurriculum.dayNumber,
+                focusSummary: musicCurriculum.focusSummary,
+              },
+            }
+          : {}),
         status: 'GENERATING',
         failureReason: null,
-        progressValidated: 0,
-        progressTarget: TRE_TOTAL_DAILY_QUESTIONS,
+        progressValidated: checkpointedDocs.length,
+        progressTarget: targetTotal,
         lockOwner,
         lockedAt: nowIso,
       },
@@ -545,7 +710,7 @@ export async function generateTreDailyQuiz(options?: {
   );
 
   try {
-    // Load ALL historical TRE questions for persistent no-repeat dedup
+    // Load ALL historical TRE questions (published AND checkpointed) for persistent no-repeat dedup
     const historicalDocs = (await Question.find(
       { examCode: 'TRE' },
       { id: 1, subjectCode: 1, fingerprint: 1, numericSkeleton: 1, tokens: 1, text: 1, embedding: 1 }
@@ -567,15 +732,36 @@ export async function generateTreDailyQuiz(options?: {
       avoidBySubject.set(d.subjectCode, list);
     }
 
-    const plans = buildTrePlans(dayType);
-    const allAccepted: ValidatedTreQuestion[] = [];
+    const allPlans = buildTrePlans(dayType, musicCurriculum, gsCurriculum?.gsPlans || null);
+    const activeSectionSet =
+      dayType === 'FULL_MERIT' && Array.isArray(options?.sections) && options.sections.length > 0
+        ? new Set<'GS' | 'MUSIC'>(options.sections)
+        : null;
+    const plans = activeSectionSet
+      ? allPlans.filter((p) => p.section === 'GS' || p.section === 'MUSIC' ? activeSectionSet.has(p.section) : true)
+      : allPlans;
+    const allPlanLabelSet = new Set(allPlans.map((p) => p.label));
+
+    // Group checkpointed unpublished docs by unit label (syllabusUnit || subjectCode)
+    const checkpointByUnit = new Map<string, any[]>();
+    for (const doc of checkpointedDocs) {
+      const unitKey = doc.metadata?.syllabusUnit || doc.curriculumMeta?.unit || doc.subjectCode;
+      if (!allPlanLabelSet.has(unitKey)) continue;
+      const arr = checkpointByUnit.get(unitKey) || [];
+      arr.push(doc);
+      checkpointByUnit.set(unitKey, arr);
+    }
+
+    const unitTotals = new Map<string, number>();
     let totalDuplicatesRejected = 0;
     let totalInvalidRejected = 0;
     let totalReplacements = 0;
     let totalPass2Fixes = 0;
     let anyEmbeddingDedup = false;
     const allProviders = new Set<string>();
-    let progressCount = 0;
+    let progressCount = checkpointedDocs.filter((d) =>
+      allPlanLabelSet.has(d.metadata?.syllabusUnit || d.curriculumMeta?.unit || d.subjectCode)
+    ).length;
     let progressWrite = Promise.resolve();
 
     const updateProgress = (delta: number) => {
@@ -586,7 +772,67 @@ export async function generateTreDailyQuiz(options?: {
       });
     };
 
-    const CONCURRENCY = 4; // Fast enough for Vercel 300s limit while 4-model failover absorbs 429/503 spikes
+    const persistBatch = async (plan: TreBatchPlan, docs: ValidatedTreQuestion[]) => {
+      const savedAt = new Date().toISOString();
+      const dbDocs = docs.map((q) => ({
+        id: q.id,
+        examCode: 'TRE',
+        subjectCode: q.subjectCode,
+        subjectName: q.subjectName,
+        topic: q.topic,
+        questionType: 'MCQ',
+        difficulty: q.difficulty,
+        text: q.text,
+        options: q.options,
+        textHi: q.textHi,
+        optionsHi: q.optionsHi,
+        correctAnswer: q.correctAnswer,
+        explanation: q.explanation,
+        explanationHi: q.explanationHi,
+        fingerprint: q.fingerprint,
+        numericSkeleton: q.numericSkeleton,
+        tokens: q.tokens,
+        embedding: q.embedding || [],
+        source: 'ai-daily',
+        generatedDate: quizDate,
+        isPublished: false, // Checkpointed until exact targetTotal is achieved!
+        publishedInQuizId: quizId,
+        ...(musicCurriculum
+          ? {
+              curriculumMeta: {
+                stage: musicCurriculum.stage,
+                weekNumber: musicCurriculum.weekNumber,
+                dayNumber: musicCurriculum.dayNumber,
+                unit: plan.syllabusUnit || q.subjectCode,
+              },
+            }
+          : {}),
+        metadata: {
+          treMusicRelevant: q.subjectCode === 'MUSIC',
+          syllabusUnit: plan.syllabusUnit || undefined,
+          questionCategory: q.questionCategory || 'conceptual',
+          academicBasis: q.academicBasis || '',
+          isModelledPractice: true,
+          layerVerifiedCount: q.layerVerifiedCount || 4,
+          provider: q.provider || 'gemini',
+          model: q.model || 'gemini-2.5-flash',
+          marks: 1,
+          pass1Verified: true,
+          pass2Verified: true,
+          verifiedAt: savedAt,
+          verificationNotes: q.verificationNotes || '4-layer verified',
+        },
+        createdAt: savedAt,
+      }));
+      // ordered: false ensures a rare unique-index race never drops the rest of the batch
+      await Question.insertMany(dbDocs, { ordered: false }).catch((err: any) => {
+        if (err?.code !== 11000 && !Array.isArray(err?.writeErrors)) {
+          throw err;
+        }
+      });
+    };
+
+    const CONCURRENCY = dayType === 'FULL_MERIT' ? 6 : 5;
     let cursor = 0;
     const workerErrors: string[] = [];
 
@@ -594,15 +840,30 @@ export async function generateTreDailyQuiz(options?: {
       while (cursor < plans.length) {
         const idx = cursor++;
         const plan = plans[idx];
+        const existingForUnit = checkpointByUnit.get(plan.label) || [];
+        const needed = Math.max(0, plan.count - existingForUnit.length);
+        if (needed === 0) {
+          unitTotals.set(plan.label, plan.count);
+          continue;
+        }
+        if (Date.now() > deadlineMs) {
+          unitTotals.set(plan.label, existingForUnit.length);
+          workerErrors.push(`${plan.label}: ${existingForUnit.length}/${plan.count} (paused at timeout safety buffer)`);
+          continue;
+        }
         try {
           const res = await generateTreBatch({
             plan,
+            neededOverride: needed,
             quizDate,
             referenceRecords,
             globalAvoidTexts: avoidBySubject.get(plan.subjectCode) || [],
+            deadlineMs,
             onProgress: updateProgress,
+            onPersistBatch: (batchDocs) => persistBatch(plan, batchDocs),
           });
-          allAccepted.push(...res.accepted);
+          const haveCount = existingForUnit.length + res.accepted.length;
+          unitTotals.set(plan.label, haveCount);
           totalDuplicatesRejected += res.duplicatesRejected;
           totalInvalidRejected += res.invalidRejected;
           totalReplacements += res.replacementsGenerated;
@@ -610,10 +871,11 @@ export async function generateTreDailyQuiz(options?: {
           if (res.embeddingDedupActive) anyEmbeddingDedup = true;
           res.providersUsed.forEach((p) => allProviders.add(p));
 
-          if (res.accepted.length < plan.count) {
-            workerErrors.push(`${plan.label}: ${res.accepted.length}/${plan.count} verified unique questions`);
+          if (haveCount < plan.count) {
+            workerErrors.push(`${plan.label}: ${haveCount}/${plan.count} verified unique questions`);
           }
         } catch (err: any) {
+          unitTotals.set(plan.label, existingForUnit.length);
           workerErrors.push(`${plan.label}: ${err?.message || String(err)}`);
         }
       }
@@ -622,80 +884,119 @@ export async function generateTreDailyQuiz(options?: {
     await Promise.all(Array.from({ length: CONCURRENCY }, () => runWorker()));
     await progressWrite;
 
-    if (allAccepted.length !== TRE_TOTAL_DAILY_QUESTIONS || workerErrors.length > 0) {
-      const reason =
-        workerErrors.length > 0
-          ? `Incomplete generation (${allAccepted.length}/${TRE_TOTAL_DAILY_QUESTIONS}). Issues: ${workerErrors.join('; ')}`
-          : `Expected ${TRE_TOTAL_DAILY_QUESTIONS} questions, got ${allAccepted.length}. Refusing partial publish.`;
+    // Reload authoritative checkpointed verified rows directly from DB before publishing
+    const verifiedDbDocs = (await Question.find({
+      examCode: 'TRE',
+      publishedInQuizId: quizId,
+      isPublished: false,
+      'metadata.pass1Verified': true,
+      'metadata.pass2Verified': true,
+    })
+      .select('id subjectCode difficulty curriculumMeta metadata createdAt')
+      .lean()) as any[];
+
+    const byPlanUnit = new Map<string, any[]>();
+    for (const d of verifiedDbDocs) {
+      const k = d.metadata?.syllabusUnit || d.curriculumMeta?.unit || d.subjectCode;
+      if (!allPlanLabelSet.has(k)) continue;
+      const arr = byPlanUnit.get(k) || [];
+      arr.push(d);
+      byPlanUnit.set(k, arr);
+    }
+
+    const chosenGs: any[] = [];
+    const chosenMusic: any[] = [];
+    const chosenLegacy: any[] = [];
+    const missingUnits: string[] = [];
+
+    for (const p of allPlans) {
+      const bucket = byPlanUnit.get(p.label) || [];
+      if (bucket.length < p.count) {
+        missingUnits.push(`${p.label} (${bucket.length}/${p.count})`);
+        continue;
+      }
+      const picked = bucket.slice(0, p.count);
+      if (p.section === 'GS') chosenGs.push(...picked);
+      else if (p.section === 'MUSIC') chosenMusic.push(...picked);
+      else chosenLegacy.push(...picked);
+    }
+
+    const readyTotal = chosenGs.length + chosenMusic.length + chosenLegacy.length;
+    if (
+      missingUnits.length > 0 ||
+      readyTotal !== targetTotal ||
+      (dayType === 'FULL_MERIT' && (chosenGs.length !== TRE_GS_DAILY_QUESTIONS || chosenMusic.length !== TRE_MUSIC_DAILY_QUESTIONS))
+    ) {
+      const checkpointedValid = allPlans.reduce((acc, p) => acc + Math.min((byPlanUnit.get(p.label) || []).length, p.count), 0);
+      // If running a partial stage (e.g. Stage 1 GS-only) and every requested section unit finished, leave lock released cleanly for Stage 2!
+      const requestedMissing = plans.filter((p) => (byPlanUnit.get(p.label) || []).length < p.count);
+      if (activeSectionSet && requestedMissing.length === 0) {
+        await DailyQuiz.updateOne(
+          { id: quizId },
+          {
+            $set: {
+              status: 'GENERATING',
+              progressValidated: checkpointedValid,
+              failureReason: null,
+              lockedAt: null,
+              lockOwner: null,
+            },
+          }
+        );
+        return {
+          success: true,
+          quizId,
+          quizDate,
+          dayType,
+          status: 'PARTIAL',
+          totalQuestions: checkpointedValid,
+        };
+      }
+      const reason = `Checkpointed ${checkpointedValid}/${targetTotal} verified questions — retry to resume remaining units only. Missing: ${missingUnits.join(', ') || workerErrors.join('; ')}`;
       await DailyQuiz.updateOne(
         { id: quizId },
-        { $set: { status: 'FAILED', failureReason: reason, lockedAt: null, lockOwner: null } }
+        {
+          $set: {
+            status: 'FAILED',
+            progressValidated: checkpointedValid,
+            failureReason: reason,
+            lockedAt: null,
+            lockOwner: null,
+          },
+        }
       );
       return { success: false, quizId, quizDate, dayType, status: 'FAILED', failureReason: reason };
     }
 
-    // Shuffle cleanly
-    const shuffled = [...allAccepted];
-    for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-    }
+    const shuffle = <T,>(arr: T[]): T[] => {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    };
+
+    // Order strictly: FULL_MERIT -> Part II GS (Q1–40), then Part III Music (Q41–120)
+    const orderedDocs =
+      dayType === 'FULL_MERIT'
+        ? [...shuffle(chosenGs), ...shuffle(chosenMusic)]
+        : dayType === 'MUSIC'
+        ? shuffle(chosenMusic)
+        : shuffle(chosenLegacy);
 
     const bySubject: Record<string, number> = {};
-    const byDifficulty: Record<string, number> = { easy: 0, medium: 0, hard: 0 };
-    for (const q of shuffled) {
-      bySubject[q.subjectCode] = (bySubject[q.subjectCode] || 0) + 1;
+    const byDifficulty: Record<string, number> = { easy: 0, medium: 0, hard: 0, advanced: 0 };
+    for (const q of orderedDocs) {
+      const key = q.metadata?.syllabusUnit || q.subjectCode;
+      bySubject[key] = (bySubject[key] || 0) + 1;
       byDifficulty[q.difficulty] = (byDifficulty[q.difficulty] || 0) + 1;
     }
 
     const publishedAt = new Date().toISOString();
-    const unverifiedCount = allAccepted.filter((q) => q.pass1Verified !== true || q.pass2Verified !== true).length;
-    if (unverifiedCount > 0) {
-      const reason = `2-Pass verification assertion failed: ${unverifiedCount} question(s) lacked full Pass-1 + Pass-2 verification.`;
-      await DailyQuiz.updateOne(
-        { id: quizId },
-        { $set: { status: 'FAILED', failureReason: reason, lockedAt: null, lockOwner: null } }
-      );
-      return { success: false, quizId, quizDate, dayType, status: 'FAILED', failureReason: reason };
-    }
+    const chosenIds = orderedDocs.map((q) => q.id);
 
-    const questionDocs = shuffled.map((q) => ({
-      id: q.id,
-      examCode: 'TRE',
-      subjectCode: q.subjectCode,
-      subjectName: q.subjectName,
-      topic: q.topic,
-      questionType: 'MCQ',
-      difficulty: q.difficulty,
-      text: q.text,
-      options: q.options,
-      textHi: q.textHi,
-      optionsHi: q.optionsHi,
-      correctAnswer: q.correctAnswer,
-      explanation: q.explanation,
-      explanationHi: q.explanationHi,
-      fingerprint: q.fingerprint,
-      numericSkeleton: q.numericSkeleton,
-      tokens: q.tokens,
-      embedding: q.embedding || [],
-      source: 'ai-daily',
-      generatedDate: quizDate,
-      isPublished: true,
-      publishedInQuizId: quizId,
-      metadata: {
-        treMusicRelevant: q.subjectCode === 'MUSIC',
-        provider: q.provider || 'gemini',
-        model: q.model || 'gemini-2.5-flash',
-        marks: 1,
-        pass1Verified: true,
-        pass2Verified: true,
-        verifiedAt: publishedAt,
-        verificationNotes: q.verificationNotes || 'Pass 1 blind-solve matched; Pass 2 bilingual proofread clean',
-      },
-      createdAt: publishedAt,
-    }));
-
-    const linkDocs = shuffled.map((q, idx) => ({
+    const linkDocs = orderedDocs.map((q, idx) => ({
       id: uuidv4(),
       dailyQuizId: quizId,
       examCode: 'TRE',
@@ -706,12 +1007,14 @@ export async function generateTreDailyQuiz(options?: {
     const statsPayload = {
       bySubject,
       byDifficulty,
-      byType: { MCQ: TRE_TOTAL_DAILY_QUESTIONS },
+      byType: { MCQ: targetTotal },
+      gsCount: chosenGs.length,
+      musicCount: chosenMusic.length,
       duplicatesRejected: totalDuplicatesRejected,
       invalidRejected: totalInvalidRejected,
       replacementsGenerated: totalReplacements,
       embeddingDedupActive: anyEmbeddingDedup,
-      twoPassVerifiedCount: shuffled.length,
+      twoPassVerifiedCount: orderedDocs.length,
       pass2FixesApplied: totalPass2Fixes,
       provider: Array.from(allProviders).join(', ') || 'gemini',
     };
@@ -719,19 +1022,25 @@ export async function generateTreDailyQuiz(options?: {
     const session = await mongoose.startSession();
     try {
       await session.withTransaction(async () => {
-        // Remove previous link rows if admin overrode an existing quiz for this date
         if (existing?.id) {
           await DailyQuizQuestion.deleteMany({ dailyQuizId: quizId, examCode: 'TRE' }, { session });
         }
-        await Question.insertMany(questionDocs, { session });
+        await Question.updateMany(
+          { examCode: 'TRE', id: { $in: chosenIds } },
+          { $set: { isPublished: true, generatedDate: quizDate, publishedInQuizId: quizId } },
+          { session }
+        );
         await DailyQuizQuestion.insertMany(linkDocs, { session });
         await DailyQuiz.updateOne(
           { id: quizId },
           {
             $set: {
               status: 'PUBLISHED',
+              totalQuestions: targetTotal,
+              durationMinutes,
               failureReason: null,
-              progressValidated: TRE_TOTAL_DAILY_QUESTIONS,
+              progressValidated: targetTotal,
+              progressTarget: targetTotal,
               generatedAt: publishedAt,
               publishedAt,
               generationStats: statsPayload,
@@ -752,7 +1061,7 @@ export async function generateTreDailyQuiz(options?: {
       quizDate,
       dayType,
       status: 'PUBLISHED',
-      totalQuestions: TRE_TOTAL_DAILY_QUESTIONS,
+      totalQuestions: targetTotal,
     };
   } catch (err: any) {
     const reason = err?.message || 'Unexpected error during TRE daily quiz generation';

@@ -6,7 +6,6 @@ import connectToDatabase from '@/lib/db/mongoose';
 import { DailyQuiz } from '@/lib/models/DailyQuiz';
 
 export const dynamic = 'force-dynamic';
-export const maxDuration = 300; // Allow ample runtime for 80-Q validated AI generation
 
 /**
  * POST /api/gate/daily-quiz/generate

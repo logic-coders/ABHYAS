@@ -79,6 +79,7 @@ export async function finalizeTreAttempt(params: {
     string,
     { subjectCode: string; subjectName: string; total: number; attempted: number; correct: number; incorrect: number; unanswered: number }
   >();
+  const topicStats = new Map<string, { attempted: number; correct: number }>();
 
   const answerDocs: any[] = [];
 
@@ -100,6 +101,11 @@ export async function finalizeTreAttempt(params: {
       attemptedCount++;
       if (isCorrect) correctCount++;
       else incorrectCount++;
+      const tk = `${q.curriculumMeta?.unit || q.subjectCode}: ${q.topic}`;
+      const ts = topicStats.get(tk) || { attempted: 0, correct: 0 };
+      ts.attempted++;
+      if (isCorrect) ts.correct++;
+      topicStats.set(tk, ts);
     } else {
       unansweredCount++;
     }
@@ -151,6 +157,12 @@ export async function finalizeTreAttempt(params: {
     accuracy: s.attempted > 0 ? Math.round((s.correct / s.attempted) * 100) : 0,
   }));
 
+  const weakTopics = Array.from(topicStats.entries())
+    .filter(([, st]) => st.attempted >= 1 && st.correct / st.attempted < 0.6)
+    .sort((a, b) => a[1].correct / a[1].attempted - b[1].correct / b[1].attempted)
+    .slice(0, 8)
+    .map(([k]) => k);
+
   const finalStatus = autoSubmitted ? 'AUTO_SUBMITTED' : 'SUBMITTED';
   const shouldUpdateStreak = existing.mode === 'official';
 
@@ -176,6 +188,7 @@ export async function finalizeTreAttempt(params: {
             draftAnswers: new Map(Object.entries(finalAnswerMap)),
             markedQuestionNumbers: Array.from(markedSet),
             subjectBreakdown,
+            weakTopics,
             streakUpdated: shouldUpdateStreak,
           },
         },

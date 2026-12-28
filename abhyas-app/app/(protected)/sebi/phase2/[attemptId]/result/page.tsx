@@ -4,7 +4,8 @@ import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import PointWiseExplanation from '@/components/gate/PointWiseExplanation';
-import SebiStemRenderer from '@/components/sebi/SebiStemRenderer';
+import SebiStemRenderer, { SebiInlineText } from '@/components/sebi/SebiStemRenderer';
+import { formatPlainPreviewText } from '@/lib/utils/math-format';
 
 export default function SebiPhase2ResultPage() {
   const params = useParams();
@@ -118,7 +119,7 @@ export default function SebiPhase2ResultPage() {
                 <span className={`cb ${cls}`}>{!item.isAttempted ? '—' : item.isCorrect ? '✓' : '✕'}</span>
                 <strong>Q{item.questionNumber}</strong>
                 <span className="cs">{item.subjectCode}</span>
-                <span className="cp">{item.text.replace(/```[\s\S]*?```/g, '[code snippet]')}</span>
+                <span className="cp">{formatPlainPreviewText(item.text)}</span>
                 <span className="cm">You: {item.selectedAnswer || '—'} | Ans: {item.correctAnswer} ({item.marksAwarded > 0 ? `+${item.marksAwarded}` : item.marksAwarded})</span>
               </button>
               {isOpen && (
@@ -139,7 +140,7 @@ export default function SebiPhase2ResultPage() {
                       return (
                         <div key={letter} className={`copt ${right ? 'r' : ''} ${wrong ? 'w' : ''}`}>
                           <strong>{letter}.</strong>
-                          <span>{body || opt}</span>
+                          <span><SebiInlineText text={body || opt} /></span>
                           {right && <em>✓ Correct</em>}
                           {wrong && <em>Your Pick</em>}
                         </div>

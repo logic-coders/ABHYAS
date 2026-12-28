@@ -6,14 +6,17 @@ import connectToDatabase from '@/lib/db/mongoose';
 import { DailyQuiz } from '@/lib/models/DailyQuiz';
 import { QuizAttempt } from '@/lib/models/QuizAttempt';
 import { getTodayDateIST } from '@/lib/utils/date-utils';
-import { getTreDayMode, TreDayType } from '@/lib/types';
+import { getTreDayMode, TreDayType, TRE_DAILY_DURATION_MINUTES, TRE_TOTAL_DAILY_QUESTIONS } from '@/lib/types';
+import { getTreGsCurriculumDay, getTreMusicCurriculumDay } from '@/lib/services/tre-curriculum';
+import { TRE_GS_ANALYSIS_NOTE } from '@/lib/data/tre-music-syllabus';
 
 export const dynamic = 'force-dynamic';
 
 /**
  * GET /api/tre/daily-quiz?date=YYYY-MM-DD
- * Focused endpoint for the TRE Daily Streak Arena (80 Qs / 80 Mins Holistic, Bilingual Hindi + English).
- * Alternate days: MUSIC (80 Music Qs) vs GENERAL (80 Qs across rest of TRE subjects).
+ * Focused endpoint for the TRE Daily Streak Arena.
+ * New days (FULL_MERIT): 120 bilingual (Hindi + English) Qs in 120 mins = Part II GS (40 Qs) + Part III Music (80 Qs).
+ * Historical days keep their stored dayType ('MUSIC' | 'GENERAL', 80 Qs / 80 mins).
  */
 export async function GET(request: NextRequest) {
   try {
@@ -64,14 +67,28 @@ export async function GET(request: NextRequest) {
       .filter((d: unknown): d is string => typeof d === 'string');
 
     const effectiveDayType: TreDayType = (quiz?.dayType as TreDayType) || scheduledDayType;
-    const defaultTitle =
-      effectiveDayType === 'MUSIC'
-        ? `Daily Streak Quiz — TRE Music (${selectedDate})`
-        : `Daily Streak Quiz — TRE General Studies (${selectedDate})`;
-    const defaultDesc =
-      effectiveDayType === 'MUSIC'
-        ? '80 bilingual (Hindi + English) Music questions in one holistic 80-minute timed exam.'
-        : '80 bilingual (Hindi + English) questions across Math, Modern History, Geography, Science, English & Hindi in one holistic 80-minute timed exam.';
+    const isFullMerit = effectiveDayType === 'FULL_MERIT';
+    const defaultTotal = isFullMerit ? TRE_TOTAL_DAILY_QUESTIONS : 80;
+    const defaultDuration = isFullMerit ? TRE_DAILY_DURATION_MINUTES : 80;
+    const scheduledIsFull = scheduledDayType === 'FULL_MERIT';
+    const scheduledTotal = scheduledIsFull ? TRE_TOTAL_DAILY_QUESTIONS : 80;
+    const scheduledDuration = scheduledIsFull ? TRE_DAILY_DURATION_MINUTES : 80;
+
+    const defaultTitle = isFullMerit
+      ? `Daily Streak Quiz — TRE Music Merit Paper (${selectedDate})`
+      : effectiveDayType === 'MUSIC'
+      ? `Daily Streak Quiz — TRE Music (${selectedDate})`
+      : `Daily Streak Quiz — TRE General Studies (${selectedDate})`;
+    const defaultDesc = isFullMerit
+      ? '120 bilingual (Hindi + English) questions: Part II General Studies (40 Qs) + Part III Music (80 Qs) in one holistic 120-minute timed exam.'
+      : effectiveDayType === 'MUSIC'
+      ? '80 bilingual (Hindi + English) Music questions in one holistic 80-minute timed exam.'
+      : '80 bilingual (Hindi + English) questions across Math, Modern History, Geography, Science, English & Hindi in one holistic 80-minute timed exam.';
+    const musicCurriculum =
+      effectiveDayType === 'FULL_MERIT' || effectiveDayType === 'MUSIC'
+        ? getTreMusicCurriculumDay(selectedDate)
+        : null;
+    const gsCurriculum = isFullMerit ? getTreGsCurriculumDay(selectedDate) : null;
 
     return NextResponse.json({
       todayDate: today,
@@ -80,20 +97,50 @@ export async function GET(request: NextRequest) {
       isDateCompleted: streak.completedDates.includes(selectedDate),
       availableDates,
       dayType: effectiveDayType,
+      gsCurriculum: gsCurriculum
+        ? {
+            totalQuestions: gsCurriculum.totalQuestions,
+            analysisNote: TRE_GS_ANALYSIS_NOTE,
+            unitQuotas: gsCurriculum.gsPlans.map((g) => ({
+              code: g.unit.code,
+              shortName: g.unit.shortName,
+              count: g.count,
+              historicalWeightRange: g.unit.historicalWeightRange,
+            })),
+          }
+        : null,
+      musicCurriculum: musicCurriculum
+        ? {
+            stage: musicCurriculum.stage,
+            stageName: musicCurriculum.stageName,
+            weekNumber: musicCurriculum.weekNumber,
+            dayNumber: musicCurriculum.dayNumber,
+            focusSummary: musicCurriculum.focusSummary,
+            targetExamDate: musicCurriculum.targetExamDate,
+            overallDifficultyCounts: musicCurriculum.overallDifficultyCounts,
+            unitQuotas: musicCurriculum.unitPlans.map((u) => ({
+              code: u.unit.code,
+              shortName: u.unit.shortName,
+              count: u.count,
+            })),
+          }
+        : null,
       streak,
       dailyQuiz: isFuture
         ? {
             id: null,
             quizDate: selectedDate,
             title: `Upcoming TRE Quiz (${selectedDate})`,
-            description: `Scheduled ${scheduledDayType === 'MUSIC' ? 'Music (80 Qs)' : 'General Studies (80 Qs)'} quiz unlocks at 12:00 AM IST.`,
-            totalQuestions: 80,
-            durationMinutes: 80,
+            description: scheduledIsFull
+              ? 'Scheduled Full Merit Paper — Part II GS (40 Qs) + Part III Music (80 Qs) = 120 Qs / 120 mins unlocks at 5:00 AM IST.'
+              : `Scheduled ${scheduledDayType === 'MUSIC' ? 'Music (80 Qs)' : 'General Studies (80 Qs)'} quiz unlocks at 12:00 AM IST.`,
+            totalQuestions: scheduledTotal,
+            durationMinutes: scheduledDuration,
             dayType: scheduledDayType,
             status: 'FUTURE',
             failureReason: null,
             progressValidated: 0,
-            progressTarget: 80,
+            progressTarget: scheduledTotal,
             publishedAt: null,
           }
         : quiz
@@ -102,13 +149,13 @@ export async function GET(request: NextRequest) {
             quizDate: quiz.quizDate,
             title: quiz.title,
             description: quiz.description,
-            totalQuestions: quiz.totalQuestions,
-            durationMinutes: quiz.durationMinutes,
+            totalQuestions: quiz.totalQuestions || defaultTotal,
+            durationMinutes: quiz.durationMinutes || defaultDuration,
             dayType: effectiveDayType,
             status: quiz.status,
             failureReason: quiz.failureReason || null,
             progressValidated: quiz.progressValidated || 0,
-            progressTarget: quiz.progressTarget || 80,
+            progressTarget: quiz.progressTarget || quiz.totalQuestions || defaultTotal,
             publishedAt: quiz.publishedAt || null,
           }
         : {
@@ -116,13 +163,13 @@ export async function GET(request: NextRequest) {
             quizDate: selectedDate,
             title: defaultTitle,
             description: defaultDesc,
-            totalQuestions: 80,
-            durationMinutes: 80,
-            dayType: scheduledDayType,
+            totalQuestions: defaultTotal,
+            durationMinutes: defaultDuration,
+            dayType: effectiveDayType,
             status: 'NOT_GENERATED',
             failureReason: null,
             progressValidated: 0,
-            progressTarget: 80,
+            progressTarget: defaultTotal,
             publishedAt: null,
           },
       activeAttempt: activeAttempt

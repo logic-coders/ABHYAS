@@ -31,16 +31,16 @@ export const EXAM_META: Record<ExamCode, ExamMeta> = {
     code: 'TRE',
     name: 'TRE',
     fullName: 'BPSC TRE & STET',
-    tagline: 'Teacher Recruitment Examination',
-    description: 'Bilingual (Hindi & English) 80-question, 80-minute daily streak exams alternating between Music and General subjects, plus historical practice.',
+    tagline: 'Teacher Recruitment Examination (Music Merit Paper)',
+    description: 'Daily bilingual (Hindi & English) 120-question, 120-minute BPSC TRE Music merit exam: Part II General Studies (40 Qs) + Part III Music (80 Qs), plus historical practice.',
     icon: '🏫',
     accentColor: '#8b5cf6',
     status: 'ACTIVE',
     dashboardPath: '/tre/dashboard',
     dailyQuizConfig: {
-      questionCount: 80,
-      durationMinutes: 80,
-      mcqCount: 80,
+      questionCount: 120,
+      durationMinutes: 120,
+      mcqCount: 120,
       natCount: 0,
     },
   },
@@ -498,9 +498,7 @@ export const GATE_DAILY_DURATION_MINUTES = 80;
 export const GATE_TOTAL_DAILY_NAT = 16;
 export const GATE_TOTAL_DAILY_MCQ = 64;
 
-/* ─── BPSC TRE & STET Definition (80 Qs / 80 Mins Holistic, Bilingual Hindi + English) ─── */
-
-export type TreDayType = 'MUSIC' | 'GENERAL';
+/* ─── BPSC TRE & STET Definition (120 Qs / 120 Mins Merit Paper, Bilingual Hindi + English) ─── */
 
 export interface TreSubjectDefinition {
   code: string;
@@ -616,28 +614,59 @@ export const TRE_SUBJECTS: TreSubjectDefinition[] = [
     description: 'Hindi vyakaran (grammar), sandhi, samas, ras, chhand, alankar, muhavare, and vocabulary.',
     topics: ['वर्णमाला, संधि, समास, उपसर्ग एवं प्रत्यय', 'संज्ञा, सर्वनाम, विशेषण, क्रिया, काल एवं वाक्य शुद्धि', 'पर्यायवाची, विलोम, अनेकार्थी एवं वाक्यांश के लिए एक शब्द', 'मुहावरे, लोकोक्तियाँ, रस, छंद एवं अलंकार'],
   },
+  {
+    code: 'GEN_AWARENESS',
+    name: 'Current Affairs & GA',
+    shortName: 'CA & GA',
+    icon: '📰',
+    color: '#10b981',
+    order: 9,
+    generalDayCount: 0,
+    description: 'Static General Awareness, international organizations, national schemes, awards, summits, and verified science/ISRO milestones.',
+    topics: ['International organizations & HQs', 'Major national schemes & awards', 'ISRO & science milestones', 'Important days, books & authors'],
+  },
+  {
+    code: 'BIHAR_GK',
+    name: 'Bihar Special GK',
+    shortName: 'Bihar GK',
+    icon: '🏛️',
+    color: '#eab308',
+    order: 10,
+    generalDayCount: 0,
+    description: 'Bihar history, Magadh/Nalanda, Bihar rivers/districts, Census 2011 highlights, economy, and art & culture.',
+    topics: ['Ancient Magadh, Nalanda & Vikramshila', 'Bihar in 1857 & Quit India', 'Bihar rivers, reserves & agro-zones', 'Census 2011 & Bihar heritage'],
+  },
+  {
+    code: 'POLITY_ECON',
+    name: 'Polity & Economy',
+    shortName: 'Polity/Econ',
+    icon: '⚖️',
+    color: '#6366f1',
+    order: 11,
+    generalDayCount: 0,
+    description: 'Indian Constitution, Fundamental Rights, DPSP, Panchayati Raj, Parliament, GDP, inflation, and RBI basics.',
+    topics: ['Preamble, Fundamental Rights & DPSP', '73rd/74th Amendments & Panchayati Raj', 'Parliament & constitutional bodies', 'GDP, inflation & RBI policy basics'],
+  },
 ];
 
 export const TRE_SUBJECT_BY_CODE: Record<string, TreSubjectDefinition> = Object.fromEntries(
   TRE_SUBJECTS.map((s) => [s.code, s])
 );
 
-export const TRE_TOTAL_DAILY_QUESTIONS = 80;
-export const TRE_DAILY_DURATION_MINUTES = 80;
+export type TreDayType = 'MUSIC' | 'GENERAL' | 'FULL_MERIT';
+
+export const TRE_GS_DAILY_QUESTIONS = 40;
+export const TRE_MUSIC_DAILY_QUESTIONS = 80;
+export const TRE_TOTAL_DAILY_QUESTIONS = 120; // Official Merit Paper: 40 GS + 80 Music
+export const TRE_DAILY_DURATION_MINUTES = 120;
 
 /**
- * Deterministic alternate-day rotation anchored to 2026-12-25 (MUSIC day):
- * - 2026-12-25 -> MUSIC (80 Music Qs, bilingual Hindi + English)
- * - 2026-12-26 -> GENERAL (80 Qs across Math, Modern History, Indian Geo, Global Geo, Science, English, Hindi)
- * Alternates every single calendar day thereafter.
+ * Every calendar day now generates the complete BPSC TRE Music Merit Paper:
+ * Part II General Studies (40 Qs) + Part III Music (80 Qs) = 120 Qs / 120 mins (bilingual HI + EN).
+ * Older historical dates keep their stored dayType ('MUSIC' | 'GENERAL', 80 Qs).
  */
-export function getTreDayMode(dateStr: string): TreDayType {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
-  if (!m) return 'MUSIC';
-  const targetMs = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-  const anchorMs = Date.UTC(2026, 11, 25); // 2026-12-25 IST
-  const diffDays = Math.floor((targetMs - anchorMs) / 86400000);
-  return Math.abs(diffDays) % 2 === 0 ? 'MUSIC' : 'GENERAL';
+export function getTreDayMode(_dateStr: string): TreDayType {
+  return 'FULL_MERIT';
 }
 
 /* ─── SEBI Grade A – IT Officer (Paper 2 ONLY: Phase I & Phase II) ─── */

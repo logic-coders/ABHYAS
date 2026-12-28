@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { TRE_SUBJECTS } from '@/lib/types';
+import { TRE_MUSIC_CATEGORIES, TRE_MUSIC_UNITS } from '@/lib/data/tre-music-syllabus';
 import { formatReadableMath } from '@/lib/utils/math-format';
 import PointWiseExplanation from '@/components/gate/PointWiseExplanation';
 
@@ -11,7 +12,13 @@ interface TrePracticeQuestion {
   subjectCode: string;
   subjectName: string;
   topic: string;
-  difficulty: 'easy' | 'medium' | 'hard';
+  difficulty: 'easy' | 'medium' | 'hard' | 'advanced';
+  source?: string;
+  syllabusUnit?: string;
+  questionCategory?: string;
+  academicBasis?: string;
+  isModelledPractice?: boolean;
+  layerVerifiedCount?: number;
   text: string;
   options: string[];
   textHi: string;
@@ -52,6 +59,8 @@ function TrePracticeContent() {
   const searchParams = useSearchParams();
   const initialMode = (searchParams.get('mode') as SectionMode) || 'history';
   const initialSubject = searchParams.get('subject') || 'ALL';
+  const initialUnit = searchParams.get('unit') || 'ALL';
+  const initialCategory = searchParams.get('category') || '';
 
   const [mode, setMode] = useState<SectionMode>(
     ['history', 'incorrect', 'solved', 'bookmarked'].includes(initialMode) ? initialMode : 'history'
@@ -61,6 +70,8 @@ function TrePracticeContent() {
   );
   const [selectedDate, setSelectedDate] = useState('');
   const [selectedSubject, setSelectedSubject] = useState(initialSubject.toUpperCase());
+  const [selectedUnit, setSelectedUnit] = useState(initialUnit.toUpperCase());
+  const [selectedCategory, setSelectedCategory] = useState(initialCategory.toLowerCase());
   const [selectedDifficulty, setSelectedDifficulty] = useState('');
   const [page, setPage] = useState(1);
 
@@ -99,6 +110,8 @@ function TrePracticeContent() {
       });
       if (selectedDate) qs.set('date', selectedDate);
       if (selectedSubject && selectedSubject !== 'ALL') qs.set('subject', selectedSubject);
+      if (selectedUnit && selectedUnit !== 'ALL') qs.set('unit', selectedUnit);
+      if (selectedCategory) qs.set('category', selectedCategory);
       if (selectedDifficulty) qs.set('difficulty', selectedDifficulty);
 
       const res = await fetch(`/api/tre/practice/questions?${qs.toString()}`, { cache: 'no-store' });
@@ -113,7 +126,7 @@ function TrePracticeContent() {
     } finally {
       setIsLoading(false);
     }
-  }, [mode, solvedStatus, selectedDate, selectedSubject, selectedDifficulty, page]);
+  }, [mode, solvedStatus, selectedDate, selectedSubject, selectedUnit, selectedCategory, selectedDifficulty, page]);
 
   useEffect(() => { loadStats(); }, [loadStats]);
   useEffect(() => { loadQuestions(); }, [loadQuestions]);
@@ -132,6 +145,8 @@ function TrePracticeContent() {
     setSolvedStatus('unsolved');
     setSelectedDate('');
     setSelectedSubject('ALL');
+    setSelectedUnit('ALL');
+    setSelectedCategory('');
     setSelectedDifficulty('');
     setPage(1);
   };
@@ -282,8 +297,37 @@ function TrePracticeContent() {
           >
             <option value="">All Levels</option>
             <option value="easy">Easy</option>
-            <option value="medium">Medium</option>
-            <option value="hard">Hard</option>
+            <option value="medium">Moderate (BPSC Level)</option>
+            <option value="hard">Difficult</option>
+            <option value="advanced">Advanced (+Above Avg)</option>
+          </select>
+        </div>
+        <div className="f-field f-span-2">
+          <label htmlFor="tre-unit">Music Syllabus Unit</label>
+          <select
+            id="tre-unit"
+            className="form-select"
+            value={selectedUnit}
+            onChange={(e) => { setSelectedUnit(e.target.value); setPage(1); }}
+          >
+            <option value="ALL">All Music Units (10 Units)</option>
+            {TRE_MUSIC_UNITS.map((u) => (
+              <option key={u.code} value={u.code}>Unit {u.order}: {u.shortName} ({u.dailyQuota}/day)</option>
+            ))}
+          </select>
+        </div>
+        <div className="f-field">
+          <label htmlFor="tre-cat">Question Type</label>
+          <select
+            id="tre-cat"
+            className="form-select"
+            value={selectedCategory}
+            onChange={(e) => { setSelectedCategory(e.target.value); setPage(1); }}
+          >
+            <option value="">All Types</option>
+            {TRE_MUSIC_CATEGORIES.map((c) => (
+              <option key={c.key} value={c.key}>{c.label}</option>
+            ))}
           </select>
         </div>
         <button type="button" className="btn btn-secondary reset-btn f-span-2" onClick={resetFilters}>

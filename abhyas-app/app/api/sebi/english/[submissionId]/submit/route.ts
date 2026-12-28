@@ -10,7 +10,6 @@ import {
 } from '@/lib/services/sebi-english-evaluator';
 
 export const dynamic = 'force-dynamic';
-export const maxDuration = 240;
 
 /**
  * POST /api/sebi/english/[submissionId]/submit

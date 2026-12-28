@@ -12,12 +12,27 @@ export function formatReadableMath(input: string): string {
   // Collapse double-escaped LaTeX backslashes (e.g. \\times -> \times)
   s = s.replace(/\\\\([a-zA-Z]+)/g, '\\$1');
 
-  // Strip block & inline dollar delimiters while keeping inner expression
+  // Strip block & inline LaTeX dollar delimiters ONLY when the inner expression actually looks like math
+  // (protects Bash variables like $APP_MODE/$DB_CONN/$#/$@, shell prompts "$ cmd", and regex anchors "^foo$")
   s = s.replace(/\$\$([\s\S]*?)\$\$/g, '$1');
-  s = s.replace(/\$([^$]+)\$/g, '$1');
+  s = s.replace(/(?<![A-Za-z0-9\\])\$(?!\s)([^$\n]{1,80}?)(?<!\s)\$(?![A-Za-z0-9_])/g, (full, inner: string) => {
+    const trimmed = inner.trim();
+    if (!trimmed) return full;
+    // Skip regex/shell tokens containing quotes, semicolons, @, #, or starting with ^
+    if (/["'@#;:]/.test(trimmed) || /^\^/.test(trimmed)) return full;
+    // Skip shell variable pairs separated by prose (e.g. "$APP_MODE, DB: $DB_CONN")
+    if (trimmed.includes(', ') && !/\\|[=+\-*/^_()<>]/.test(trimmed)) return full;
+    const isMathLike =
+      trimmed.includes('\\') ||
+      /^[a-zA-Z]$/.test(trimmed) ||
+      /^[a-zA-Z0-9_]+\([^)]*\)$/.test(trimmed) || // O(N), T(n), f(x)
+      /[=+\-*/^_<>≤≥]/.test(trimmed) ||
+      /^[0-9]+(?:\.[0-9]+)?$/.test(trimmed);
+    return isMathLike ? inner : full;
+  });
 
-  // Unwrap \text{...}, \mathrm{...}, \mathbf{...}, \mathit{...}
-  s = s.replace(/\\(?:text|mathrm|mathbf|mathit|operatorname)\{([^}]*)\}/g, '$1');
+  // Unwrap \text{...}, \mathrm{...}, \mathbf{...}, \mathit{...}, \mathcal{...}
+  s = s.replace(/\\(?:text|mathrm|mathbf|mathit|operatorname|mathcal)\{([^}]*)\}/g, '$1');
 
   // Fractions & square roots (single nested pass + outer pass)
   s = s.replace(/\\d?frac\{([^{}]+)\}\{([^{}]+)\}/g, '($1)/($2)');
@@ -56,8 +71,9 @@ export function formatReadableMath(input: string): string {
     [/\\epsilon\b|\\varepsilon\b/g, 'ε'],
     [/\\rightarrow\b|\\to\b/g, '→'],
     [/\\leftarrow\b/g, '←'],
-    [/\\Rightarrow\b/g, '⇒'],
+    [/\\Rightarrow\b|\\implies\b/g, '⇒'],
     [/\\Leftrightarrow\b|\\iff\b/g, '⇔'],
+    [/\\ldots\b|\\cdots\b|\\dots\b/g, '…'],
     [/\\subseteq\b/g, '⊆'],
     [/\\subset\b/g, '⊂'],
     [/\\supseteq\b/g, '⊇'],
@@ -100,9 +116,58 @@ export function formatReadableMath(input: string): string {
   s = s.replace(/_\{([^{}]+)\}/g, '_$1');
   s = s.replace(/\^\{([^{}]+)\}/g, '^$1');
 
+  // Convert common math exponents (e.g. N^2, 2^n, O(n^3)) to crisp Unicode superscripts
+  const supMap: Record<string, string> = {
+    '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴',
+    '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹',
+    n: 'ⁿ', k: 'ᵏ', i: 'ⁱ', m: 'ᵐ',
+  };
+  s = s.replace(/([A-Za-z0-9)\]])\^([0-9]+|[nkim])(?![A-Za-z0-9_])/g, (_, base: string, exp: string) => {
+    const converted = exp.split('').map((ch) => supMap[ch] || ch).join('');
+    return `${base}${converted}`;
+  });
+
   // Collapse stray backslashes before letters only where escaped accidentally
   s = s.replace(/\s{2,}/g, ' ');
   return s.trim();
+}
+
+/**
+ * Strips inline markdown backticks for single-line text/previews while cleaning LaTeX math.
+ */
+export function formatPlainPreviewText(input: string): string {
+  if (!input) return '';
+  const stripped = input
+    .replace(/```[\s\S]*?```/g, '[code snippet]')
+    .replace(/`([^`\n]+)`/g, '$1');
+  return formatReadableMath(stripped);
+}
+
+/**
+ * Sanitizes raw LaTeX ($...$, \Theta, \log, etc.) outside triple-backtick fenced code blocks
+ * and inline backtick code spans. Safe to run on storage/generation for CS/IT questions containing Bash/SQL code!
+ */
+export function sanitizeNonCodeMath(input: string): string {
+  if (!input) return '';
+  const parts = input.split(/(```[\s\S]*?```|`[^`\n]+`)/g);
+  return parts
+    .map((part) => {
+      if ((part.startsWith('```') && part.endsWith('```')) || (part.startsWith('`') && part.endsWith('`'))) {
+        return part;
+      }
+      // Preserve intentional leading/trailing spaces around prose segments between code tokens
+      const lead = part.match(/^\s*/)?.[0] || '';
+      const trail = part.match(/\s*$/)?.[0] || '';
+      const trimmed = part.trim();
+      if (!trimmed) return part;
+      // Preserve newline structure inside multi-line prose paragraphs
+      const cleaned = trimmed
+        .split('\n')
+        .map((line) => (line.trim() ? formatReadableMath(line) : ''))
+        .join('\n');
+      return `${lead}${cleaned}${trail}`;
+    })
+    .join('');
 }
 
 export interface ExplanationPoint {

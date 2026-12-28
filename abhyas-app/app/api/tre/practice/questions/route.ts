@@ -26,6 +26,8 @@ export async function GET(request: NextRequest) {
     const date = searchParams.get('date') || '';
     const subject = (searchParams.get('subject') || '').toUpperCase();
     const difficulty = (searchParams.get('difficulty') || '').toLowerCase();
+    const unit = (searchParams.get('unit') || '').toUpperCase();
+    const category = (searchParams.get('category') || '').toLowerCase();
     const page = Math.max(1, Number(searchParams.get('page') || 1));
     const limit = Math.min(80, Math.max(5, Number(searchParams.get('limit') || 20)));
 
@@ -96,8 +98,17 @@ export async function GET(request: NextRequest) {
     if (subject && subject !== 'ALL') {
       query.subjectCode = subject;
     }
-    if (['easy', 'medium', 'hard'].includes(difficulty)) {
+    if (['easy', 'medium', 'hard', 'advanced'].includes(difficulty)) {
       query.difficulty = difficulty;
+    }
+    if (unit && unit !== 'ALL') {
+      query.$and = [
+        ...(query.$and || []),
+        { $or: [{ 'metadata.syllabusUnit': unit }, { 'curriculumMeta.unit': unit }] },
+      ];
+    }
+    if (['conceptual', 'historical', 'technical', 'analytical', 'application'].includes(category)) {
+      query['metadata.questionCategory'] = category;
     }
 
     if (mode === 'solved') {
@@ -125,7 +136,7 @@ export async function GET(request: NextRequest) {
       .sort({ generatedDate: -1, subjectCode: 1, createdAt: 1 })
       .skip((page - 1) * limit)
       .limit(limit)
-      .select('id subjectCode subjectName topic difficulty text options textHi optionsHi correctAnswer explanation explanationHi generatedDate')
+      .select('id subjectCode subjectName topic difficulty text options textHi optionsHi correctAnswer explanation explanationHi generatedDate source curriculumMeta metadata.syllabusUnit metadata.questionCategory metadata.academicBasis metadata.isModelledPractice metadata.layerVerifiedCount')
       .lean()) as any[];
 
     const items = docs.map((q) => {
@@ -138,6 +149,12 @@ export async function GET(request: NextRequest) {
         subjectName: q.subjectName,
         topic: q.topic,
         difficulty: q.difficulty,
+        source: q.source || 'ai-daily',
+        syllabusUnit: q.metadata?.syllabusUnit || q.curriculumMeta?.unit || '',
+        questionCategory: q.metadata?.questionCategory || '',
+        academicBasis: q.metadata?.academicBasis || '',
+        isModelledPractice: q.metadata?.isModelledPractice !== false,
+        layerVerifiedCount: q.metadata?.layerVerifiedCount || 2,
         text: q.text,
         options: q.options || [],
         textHi: q.textHi || '',

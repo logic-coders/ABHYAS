@@ -17,6 +17,30 @@
         }
       ]
     },
+    "app/api/schedules/daily-tre-stage2/route.ts": {
+      "maxDuration": 300,
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ]
+    },
+    "app/api/schedules/daily-tre-stage3/route.ts": {
+      "maxDuration": 300,
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ]
+    },
+    "app/api/schedules/daily-tre-stage4/route.ts": {
+      "maxDuration": 300,
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ]
+    },
     "app/api/schedules/daily-sebi-p1/route.ts": {
       "maxDuration": 300,
       "experimentalTriggers": [
@@ -26,6 +50,14 @@
       ]
     },
     "app/api/schedules/daily-sebi-p2/route.ts": {
+      "maxDuration": 300,
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ]
+    },
+    "app/api/schedules/daily-sebi-p2-stage2/route.ts": {
       "maxDuration": 300,
       "experimentalTriggers": [
         {
@@ -61,6 +93,21 @@
       "timezone": "Asia/Kolkata",
       "function": "api/schedules/daily-tre"
     },
+    "daily-quiz-tre-stage2": {
+      "schedule": "5 5 * * *",
+      "timezone": "Asia/Kolkata",
+      "function": "api/schedules/daily-tre-stage2"
+    },
+    "daily-quiz-tre-stage3": {
+      "schedule": "12 5 * * *",
+      "timezone": "Asia/Kolkata",
+      "function": "api/schedules/daily-tre-stage3"
+    },
+    "daily-quiz-tre-stage4": {
+      "schedule": "19 5 * * *",
+      "timezone": "Asia/Kolkata",
+      "function": "api/schedules/daily-tre-stage4"
+    },
     "daily-quiz-sebi-p1": {
       "schedule": "0 5 * * *",
       "timezone": "Asia/Kolkata",
@@ -70,6 +117,11 @@
       "schedule": "0 5 * * *",
       "timezone": "Asia/Kolkata",
       "function": "api/schedules/daily-sebi-p2"
+    },
+    "daily-quiz-sebi-p2-stage2": {
+      "schedule": "7 5 * * *",
+      "timezone": "Asia/Kolkata",
+      "function": "api/schedules/daily-sebi-p2-stage2"
     },
     "daily-quiz-rbi": {
       "schedule": "0 5 * * *",

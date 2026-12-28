@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useTheme } from '@/lib/context/theme-context';
-import SebiStemRenderer from '@/components/sebi/SebiStemRenderer';
+import SebiStemRenderer, { SebiInlineText } from '@/components/sebi/SebiStemRenderer';
 
 interface P2Question {
   number: number;
@@ -230,7 +230,7 @@ export default function SebiPhase2ExamPage() {
               return (
                 <button key={letter} type="button" className={`opt ${sel ? 'sel' : ''}`} onClick={() => pick(letter)}>
                   <span className="ol">{letter}</span>
-                  <span className="ot">{body || opt}</span>
+                  <span className="ot"><SebiInlineText text={body || opt} /></span>
                 </button>
               );
             })}

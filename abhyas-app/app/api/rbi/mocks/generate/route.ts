@@ -7,7 +7,6 @@ import { DailyQuiz } from '@/lib/models/DailyQuiz';
 import { RBI_FULL_PAPER_CODE } from '@/lib/services/rbi-mock-generator';
 
 export const dynamic = 'force-dynamic';
-export const maxDuration = 300;
 
 /**
  * POST /api/rbi/mocks/generate

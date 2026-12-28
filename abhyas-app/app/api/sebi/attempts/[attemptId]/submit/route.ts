@@ -3,7 +3,6 @@ import { requireExamApiAccess } from '@/lib/utils/exam-guard';
 import { finalizeSebiAttempt } from '@/lib/services/sebi-attempt-service';
 
 export const dynamic = 'force-dynamic';
-export const maxDuration = 300;
 
 /**
  * POST /api/sebi/attempts/[attemptId]/submit

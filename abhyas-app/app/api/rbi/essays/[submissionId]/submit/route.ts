@@ -5,7 +5,6 @@ import { RbiEssaySubmission } from '@/lib/models/RbiEssaySubmission';
 import { countWords, evaluateRbiEssay } from '@/lib/services/rbi-essay-evaluator';
 
 export const dynamic = 'force-dynamic';
-export const maxDuration = 180;
 
 export async function POST(
   request: NextRequest,

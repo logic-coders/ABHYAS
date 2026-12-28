@@ -1,18 +1,22 @@
 import { safeJsonParse } from '@/lib/services/gemini';
 
 const VERIFY_MODELS = [
-  'gemini-3-flash-preview',
+  'gemini-2.5-flash',
   'gemini-3.1-flash-lite',
   'gemini-flash-lite-latest',
-  'gemini-2.5-flash',
+  'gemini-3-flash-preview',
 ];
+const modelCooldownUntil = new Map<string, number>();
 const THINKING_OUT_LOUD_RE = /\b(wait,|let's re-evaluate|hmm|actually wait|let me check|let's double check)\b/i;
 
 export interface CandidateTreQuestion {
   subjectCode: string;
   subjectName: string;
   topic: string;
-  difficulty: 'easy' | 'medium' | 'hard';
+  difficulty: 'easy' | 'medium' | 'hard' | 'advanced';
+  syllabusUnit?: string;
+  questionCategory?: 'conceptual' | 'historical' | 'technical' | 'analytical' | 'application';
+  academicBasis?: string;
   text: string;
   options: string[];
   textHi: string;
@@ -24,15 +28,22 @@ export interface CandidateTreQuestion {
   model?: string;
   pass1Verified?: boolean;
   pass2Verified?: boolean;
+  layerVerifiedCount?: number;
   verificationNotes?: string;
 }
 
-async function callGeminiVerify(prompt: string): Promise<string> {
+async function callGeminiVerify(prompt: string, timeoutMs = 55000): Promise<string> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error('GEMINI_API_KEY is not configured');
 
   let lastErr: Error | null = null;
-  for (const model of VERIFY_MODELS) {
+  const now = Date.now();
+  const ordered = [
+    ...VERIFY_MODELS.filter((m) => (modelCooldownUntil.get(m) || 0) <= now),
+    ...VERIFY_MODELS.filter((m) => (modelCooldownUntil.get(m) || 0) > now),
+  ];
+
+  for (const model of ordered) {
     for (let attempt = 1; attempt <= 2; attempt++) {
       try {
         const res = await fetch(
@@ -41,6 +52,7 @@ async function callGeminiVerify(prompt: string): Promise<string> {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             cache: 'no-store',
+            signal: AbortSignal.timeout(timeoutMs),
             body: JSON.stringify({
               contents: [{ parts: [{ text: prompt }] }],
               generationConfig: {
@@ -52,11 +64,17 @@ async function callGeminiVerify(prompt: string): Promise<string> {
           }
         );
 
-        if (res.status === 429 || res.status === 503) {
-          lastErr = new Error(`${model} HTTP ${res.status}`);
-          const delayMs = attempt === 1 ? 1500 + Math.floor(Math.random() * 800) : 3500 + Math.floor(Math.random() * 1000);
-          await new Promise((r) => setTimeout(r, delayMs));
-          if (attempt === 1) continue;
+        if (res.status === 429) {
+          modelCooldownUntil.set(model, Date.now() + 60_000);
+          lastErr = new Error(`${model} HTTP 429`);
+          break;
+        }
+        if (res.status === 503) {
+          lastErr = new Error(`${model} HTTP 503`);
+          if (attempt === 1) {
+            await new Promise((r) => setTimeout(r, 1200 + Math.floor(Math.random() * 600)));
+            continue;
+          }
           break;
         }
         if (!res.ok) {
@@ -69,7 +87,11 @@ async function callGeminiVerify(prompt: string): Promise<string> {
         return text.trim();
       } catch (err: any) {
         lastErr = err instanceof Error ? err : new Error(String(err));
-        if (attempt === 1) await new Promise((r) => setTimeout(r, 1200));
+        if (err?.name === 'TimeoutError' || err?.name === 'AbortError') {
+          lastErr = new Error(`${model} timeout after ${timeoutMs}ms`);
+          break;
+        }
+        if (attempt === 1) await new Promise((r) => setTimeout(r, 800));
       }
     }
   }
@@ -137,17 +159,18 @@ export async function verifyTreQuestionsTwoPass(
       optionsHi: q.optionsHi,
     }));
 
-    const pass1Prompt = `You are an independent BPSC TRE & STET exam answer-key auditor.
-Solve EVERY MCQ below COMPLETELY FROM SCRATCH. Show concise factual verification / calculation in "work" before committing to "answer".
-Check ragas, thaats, vadi/samvadi, tala matras/vibhags/tali/khali, grantha authors, gharanas, math arithmetic, history dates, geography, science, and grammar carefully.
-If a question is factually ambiguous, has missing information, has zero valid options, or has multiple correct options, set "valid": false.
+    const pass1Prompt = `You are an independent BPSC TRE Music & STET Layer-1 & Layer-2 auditor.
+For EVERY MCQ below, verify BOTH:
+- LAYER 1 (Syllabus, Clarity & BPSC Standard): Is it clearly inside the official BPSC TRE / STET syllabus, unambiguous, factually grounded, and appropriately calibrated (no obscure unverifiable trivia)?
+- LAYER 2 (Blind Solve Answer Validation — NO proposed key shown!): Solve completely from scratch and verify exact academic truth for ragas, thaats, vadi/samvadi, tala matras/vibhags/tali/khali, 10 prans, grantha authors/chapters, gharanas, Carnatic 72 Melakarta/Suladi talas, Bihar folk songs, math arithmetic, history, geography, science, and grammar.
+If a question is outside syllabus, factually uncertain, ambiguous, has zero valid options, or has multiple valid options, set "valid": false and "inSyllabus": false if off-syllabus.
 
 Questions:
 ${JSON.stringify(blindPayload, null, 2)}
 
 Return ONLY a JSON array:
 [
-  { "idx": 0, "valid": true, "work": "concise exact verification/calculation", "answer": "B" }
+  { "idx": 0, "valid": true, "inSyllabus": true, "academicRef": "short authoritative treatise/textbook ref", "work": "concise exact verification/calculation", "answer": "B" }
 ]
 Rules:
 - "answer" MUST be a single uppercase letter: "A", "B", "C", or "D".`;
@@ -163,13 +186,13 @@ Rules:
     }
 
     const p1ByIdx = new Map<number, any>(pass1Results.map((r) => [Number(r.idx), r]));
-    const pass1Survivors: { q: CandidateTreQuestion; blindWork: string }[] = [];
+    const pass1Survivors: { q: CandidateTreQuestion; blindWork: string; academicRef: string }[] = [];
 
     for (let idx = 0; idx < chunk.length; idx++) {
       const q = chunk[idx];
       const r1 = p1ByIdx.get(idx);
-      if (!r1 || r1.valid === false) {
-        rejected.push({ question: q, reason: 'Pass 1 marked question ambiguous or invalid' });
+      if (!r1 || r1.valid === false || r1.inSyllabus === false) {
+        rejected.push({ question: q, reason: 'Layer 1/2 rejected: ambiguous, uncertain, or outside syllabus' });
         continue;
       }
       const proposed = normalizeLetter(q.correctAnswer);
@@ -177,11 +200,15 @@ Rules:
       if (!proposed || proposed !== independent) {
         rejected.push({
           question: q,
-          reason: `Pass 1 mismatch: proposed=${proposed}, independent=${independent}`,
+          reason: `Layer 2 blind-solve mismatch: proposed=${proposed}, independent=${independent}`,
         });
         continue;
       }
-      pass1Survivors.push({ q, blindWork: String(r1.work || '') });
+      pass1Survivors.push({
+        q,
+        blindWork: String(r1.work || ''),
+        academicRef: String(r1.academicRef || q.academicBasis || '').slice(0, 140),
+      });
     }
 
     if (pass1Survivors.length === 0) continue;
@@ -200,15 +227,14 @@ Rules:
       explanationHi: s.q.explanationHi,
     }));
 
-    const pass2Prompt = `You are a senior bilingual (Hindi & English) BPSC TRE editor performing FINAL Pass-2 verification before publishing questions.
+    const pass2Prompt = `You are a senior bilingual (Hindi & English) BPSC TRE Music editor performing FINAL Layer-3 (Explanation & Academic Audit) and Layer-4 (Proofread & Bilingual Parity) verification before publishing.
 
 For EACH question:
-1. Verify NO typos, spelling mistakes, broken Devanagari/Unicode escapes, redundant phrasing, or missing context in English or Hindi.
-2. Verify all 4 options A–D are distinct AND strictly aligned between English and Hindi (Option A in English matches Option A in Hindi, B↔B, C↔C, D↔D).
-3. Cross-check EVERY fact, calculation, and step in BOTH "explanation" (English) and "explanationHi" (Hindi) against "verifiedAnswer" AND "independentWork".
-4. Verify explanations are clear and point-wise ("Step 1: ... Step 2: ... Step 3: ..." / "चरण 1: ... चरण 2: ... चरण 3: ...").
-5. If the question itself is factually wrong, contradictory, or unsolvable, set "reject": true.
-6. If there are minor typos, option mismatch, or weak/incomplete explanations, fix them cleanly in fixedText, fixedOptions, fixedTextHi, fixedOptionsHi, fixedExplanation, fixedExplanationHi.
+1. LAYER 3 (Explanation & Academic Accuracy): Cross-check EVERY fact, number, date, raga/tala property, grantha detail, and step in BOTH "explanation" (English) and "explanationHi" (Hindi) against "verifiedAnswer" AND "independentWork". Ensure it explains the underlying concept clearly and distinguishes similar concepts/distractors (e.g., Yaman vs Bilawal, Natyashastra vs Sangeet Ratnakara, Hindustani vs Carnatic).
+2. LAYER 4 (Bilingual Parity & Proofread): Verify ZERO typos, broken Devanagari/Unicode escapes, redundant phrasing, or missing context in English or Hindi. Verify all 4 options A–D are distinct AND strictly aligned (A↔A, B↔B, C↔C, D↔D).
+3. Verify explanations are point-wise ("Step 1: ... Step 2: ... Step 3: ..." / "चरण 1: ... चरण 2: ... चरण 3: ...").
+4. If the question is factually uncertain, unverified, contradictory, or unsolvable, set "reject": true.
+5. If minor typos, option mismatch, or weak explanations exist, fix cleanly in fixedText, fixedOptions, fixedTextHi, fixedOptionsHi, fixedExplanation, fixedExplanationHi.
 
 Questions:
 ${JSON.stringify(auditPayload, null, 2)}
@@ -251,7 +277,7 @@ Return ONLY a JSON array:
         continue;
       }
 
-      let note = 'Pass 1 blind-solve matched; Pass 2 bilingual proofread clean';
+      let note = '4-layer verified: Syllabus & blind-solve (L1/L2) + academic explanation (L3) + bilingual proofread (L4)';
       if (r2.hasFixes) {
         if (typeof r2.fixedText === 'string' && r2.fixedText.trim().length >= 12) q.text = r2.fixedText.trim();
         if (typeof r2.fixedTextHi === 'string' && r2.fixedTextHi.trim().length >= 8) q.textHi = r2.fixedTextHi.trim();
@@ -278,7 +304,7 @@ Return ONLY a JSON array:
           q.explanationHi = r2.fixedExplanationHi.trim();
         }
         fixesApplied++;
-        note = `Pass 1 blind-solve matched; Pass 2 fixed: ${String(r2.reason || 'wording/explanation').slice(0, 120)}`;
+        note = `4-layer verified (L3/L4 fix): ${String(r2.reason || 'wording/explanation').slice(0, 120)}`;
       }
 
       // Final strict post-Pass-2 artifact & completeness re-check
@@ -299,6 +325,8 @@ Return ONLY a JSON array:
       q.correctAnswer = normalizeLetter(q.correctAnswer);
       q.pass1Verified = true;
       q.pass2Verified = true;
+      q.layerVerifiedCount = 4;
+      q.academicBasis = pass1Survivors[idx].academicRef || q.academicBasis;
       q.verificationNotes = note;
       approved.push(q);
     }

@@ -7,7 +7,6 @@ import { DailyQuiz } from '@/lib/models/DailyQuiz';
 import { TreDayType } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
-export const maxDuration = 300;
 
 /**
  * POST /api/tre/daily-quiz/generate
@@ -51,7 +50,7 @@ export async function POST(request: NextRequest) {
 
     const rawDayType = typeof body?.dayType === 'string' ? body.dayType.toUpperCase() : '';
     const dayTypeOverride: TreDayType | undefined =
-      (isCron || isAdmin) && (rawDayType === 'MUSIC' || rawDayType === 'GENERAL')
+      (isCron || isAdmin) && (rawDayType === 'FULL_MERIT' || rawDayType === 'MUSIC' || rawDayType === 'GENERAL')
         ? (rawDayType as TreDayType)
         : undefined;
 

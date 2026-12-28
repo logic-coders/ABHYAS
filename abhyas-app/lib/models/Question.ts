@@ -8,7 +8,7 @@ const QuestionSchema = new mongoose.Schema({
   subjectName: { type: String, required: true },
   topic: { type: String, default: 'General' },
   questionType: { type: String, enum: ['MCQ', 'NAT', 'CODING'], required: true, default: 'MCQ' },
-  difficulty: { type: String, enum: ['easy', 'medium', 'hard'], required: true, default: 'medium' },
+  difficulty: { type: String, enum: ['easy', 'medium', 'hard', 'advanced'], required: true, default: 'medium' },
   text: { type: String, required: true },
   options: [{ type: String }], // 4 options for MCQ, empty for NAT
   textHi: { type: String, default: '' },
@@ -49,6 +49,11 @@ const QuestionSchema = new mongoose.Schema({
   publishedInQuizId: { type: String, default: null, index: true },
   metadata: {
     treMusicRelevant: { type: Boolean, default: false },
+    syllabusUnit: { type: String },
+    questionCategory: { type: String }, // 'conceptual' | 'historical' | 'technical' | 'analytical' | 'application'
+    academicBasis: { type: String },
+    isModelledPractice: { type: Boolean, default: true },
+    layerVerifiedCount: { type: Number, default: 2 },
     provider: { type: String },
     model: { type: String },
     marks: { type: Number, default: 1 },

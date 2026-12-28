@@ -10,7 +10,8 @@ import {
   SebiPaperCode,
 } from '@/lib/types';
 import PointWiseExplanation from '@/components/gate/PointWiseExplanation';
-import SebiStemRenderer from '@/components/sebi/SebiStemRenderer';
+import SebiStemRenderer, { SebiInlineText } from '@/components/sebi/SebiStemRenderer';
+import { formatPlainPreviewText } from '@/lib/utils/math-format';
 
 function SebiPracticeContent() {
   const sp = useSearchParams();
@@ -233,7 +234,7 @@ function SebiPracticeContent() {
                         <td className="c"><span className={`sp ${q.isSolved ? 'y' : ''}`}>{q.isSolved ? '✓' : '○'}</span></td>
                         <td>
                           <button type="button" className="sbtn" onClick={() => setOpenId(isOpen ? null : q.id)}>
-                            {isCoding ? `${q.topic} (${q.codingSpec?.maxMarks}M)` : q.text.replace(/```[\s\S]*?```/g, '[code snippet]')}
+                            {isCoding ? `${q.topic} (${q.codingSpec?.maxMarks}M)` : formatPlainPreviewText(q.text)}
                           </button>
                           <div className="mchips">
                             <span>{q.subjectCode}</span>
@@ -293,7 +294,7 @@ function SebiPracticeContent() {
                                     const wrong = fb && !fb.isCorrect && fb.selectedAnswer === letter;
                                     return (
                                       <button key={letter} type="button" className={`opb ${picked ? 'p' : ''} ${right ? 'r' : ''} ${wrong ? 'w' : ''}`} onClick={() => !fb && setPicks((p) => ({ ...p, [q.id]: letter }))}>
-                                        <strong>{letter}.</strong> <span>{body || opt}</span>
+                                        <strong>{letter}.</strong> <span><SebiInlineText text={body || opt} /></span>
                                       </button>
                                     );
                                   })}

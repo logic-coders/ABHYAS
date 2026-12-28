@@ -8,6 +8,7 @@ import { PracticeHistory } from '@/lib/models/PracticeHistory';
 import { Question } from '@/lib/models/Question';
 import { Bookmark } from '@/lib/models/Bookmark';
 import { getTreDayMode } from '@/lib/types';
+import { getTreMusicCurriculumDay } from '@/lib/services/tre-curriculum';
 import { getTodayDateIST } from '@/lib/utils/date-utils';
 
 export const dynamic = 'force-dynamic';
@@ -18,6 +19,8 @@ export default async function TreDashboardPage() {
 
   const today = getTodayDateIST();
   const todayMode = getTreDayMode(today);
+  const musicPlan =
+    todayMode === 'FULL_MERIT' || todayMode === 'MUSIC' ? getTreMusicCurriculumDay(today) : null;
 
   const [
     streak,
@@ -148,6 +151,8 @@ export default async function TreDashboardPage() {
           <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
             {streak.isTodayCompleted
               ? 'Completed today — retake anytime.'
+              : todayMode === 'FULL_MERIT'
+              ? 'Today: 120 Qs (40 GS + 80 Music) • 120 mins.'
               : todayMode === 'MUSIC'
               ? 'Today: 80 Music Qs (Hindi + English) • 80 mins.'
               : 'Today: 80 General Qs (Hindi + English) • 80 mins.'}
@@ -158,6 +163,15 @@ export default async function TreDashboardPage() {
           <h2 style={{ fontSize: '1.15rem', fontWeight: 800, marginBottom: '0.25rem' }}>Bookmarked Questions</h2>
           <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
             {bookmarksCount} saved question{bookmarksCount === 1 ? '' : 's'} for quick revision.
+          </p>
+        </Link>
+        <Link href="/tre/music-hub" className="glass-card" style={{ padding: '1.5rem', textDecoration: 'none', color: 'inherit' }}>
+          <div style={{ fontSize: '1.8rem', marginBottom: '0.5rem' }}>🎵</div>
+          <h2 style={{ fontSize: '1.15rem', fontWeight: 800, marginBottom: '0.25rem' }}>Merit Syllabus &amp; Roadmap</h2>
+          <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
+            {musicPlan
+              ? `Stage ${musicPlan.stage} (${musicPlan.stageName}) • Week ${musicPlan.weekNumber} • 40 GS + 80 Music matrix & TRE 1–4 report.`
+              : 'TRE 1–4 historical weightage, 40-Q GS + 80-Q Music matrix, 4-stage roadmap & analytics.'}
           </p>
         </Link>
       </div>

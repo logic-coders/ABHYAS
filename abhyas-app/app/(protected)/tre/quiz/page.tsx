@@ -11,7 +11,22 @@ interface TreDailyQuizResponse {
   isTodaySelected: boolean;
   isDateCompleted: boolean;
   availableDates: string[];
-  dayType: 'MUSIC' | 'GENERAL';
+  dayType: 'MUSIC' | 'GENERAL' | 'FULL_MERIT';
+  gsCurriculum?: {
+    totalQuestions: number;
+    analysisNote: string;
+    unitQuotas: { code: string; shortName: string; count: number; historicalWeightRange: string }[];
+  } | null;
+  musicCurriculum?: {
+    stage: number;
+    stageName: string;
+    weekNumber: number;
+    dayNumber: number;
+    focusSummary: string;
+    targetExamDate: string | null;
+    overallDifficultyCounts: { easy: number; medium: number; hard: number; advanced: number };
+    unitQuotas: { code: string; shortName: string; count: number }[];
+  } | null;
   streak: {
     currentStreak: number;
     longestStreak: number;
@@ -27,7 +42,7 @@ interface TreDailyQuizResponse {
     description: string;
     totalQuestions: number;
     durationMinutes: number;
-    dayType: 'MUSIC' | 'GENERAL';
+    dayType: 'MUSIC' | 'GENERAL' | 'FULL_MERIT';
     status: 'NOT_GENERATED' | 'GENERATING' | 'PUBLISHED' | 'FAILED' | 'FUTURE';
     failureReason: string | null;
     progressValidated: number;
@@ -145,7 +160,10 @@ export default function TreDailyQuizPage() {
   };
 
   const quizStatus = data?.dailyQuiz.status;
+  const isFullMerit = data?.dayType === 'FULL_MERIT';
   const isMusicDay = data?.dayType === 'MUSIC';
+  const targetQ = data?.dailyQuiz.progressTarget || data?.dailyQuiz.totalQuestions || (isFullMerit ? 120 : 80);
+  const durationMins = data?.dailyQuiz.durationMinutes || (isFullMerit ? 120 : 80);
 
   return (
     <div className="container tre-quiz-arena">
@@ -153,7 +171,7 @@ export default function TreDailyQuizPage() {
         <div className="arena-pill-tag">🔥 DAILY STREAK ARENA</div>
         <h1 className="arena-title">Daily Streak Quiz</h1>
         <p className="arena-desc">
-          Complete today’s 80-question bilingual TRE challenge (80 mins, HI + EN). Click any date on the calendar to open and attempt past quizzes anytime.
+          Daily BPSC TRE Music Merit Paper — 120 bilingual questions (40 General Studies + 80 Music, 120 mins, HI + EN). Click any date on the calendar to open past quizzes anytime.
         </p>
 
         {isLoading && (
@@ -170,9 +188,16 @@ export default function TreDailyQuizPage() {
                   {data.isTodaySelected ? '🔥 TODAY’S QUIZ' : '📅 ARCHIVE DATE'}
                 </span>
                 <span className="streak-subject-tag">
-                  {isMusicDay ? '🎵 Music (80 Qs)' : '📚 General (80 Qs)'} • {data.selectedDate}
+                  {isFullMerit
+                    ? 'Part II: GS (40) + Part III: Music (80)'
+                    : isMusicDay
+                    ? '🎵 Music (80 Qs)'
+                    : '📚 General (80 Qs)'}{' '}
+                  • {data.selectedDate}
                 </span>
-                <span className="streak-format-tag">HI + EN • 80 Mins</span>
+                <span className="streak-format-tag">
+                  HI + EN • {targetQ} Qs • {durationMins} Mins
+                </span>
                 {!data.isTodaySelected && (
                   <button
                     type="button"
@@ -187,21 +212,64 @@ export default function TreDailyQuizPage() {
               <h2 className="streak-title">{data.dailyQuiz.title}</h2>
               <p className="streak-desc">
                 {quizStatus === 'FUTURE'
-                  ? `Scheduled ${isMusicDay ? 'Music (80 Qs)' : 'General Studies (80 Qs)'} challenge unlocks at 12:00 AM IST.`
+                  ? isFullMerit
+                    ? 'Scheduled Full Merit Paper (40 GS + 80 Music = 120 Qs, 120 mins) auto-generates at 5:00 AM IST.'
+                    : `Scheduled ${isMusicDay ? 'Music (80 Qs)' : 'General Studies (80 Qs)'} challenge unlocks at 12:00 AM IST.`
                   : quizStatus === 'GENERATING'
-                  ? `Generating and verifying 80 bilingual TRE questions (${data.dailyQuiz.progressValidated}/${data.dailyQuiz.progressTarget} verified)...`
+                  ? `Generating and 4-layer verifying ${targetQ} bilingual TRE questions (${data.dailyQuiz.progressValidated}/${targetQ} checkpointed)...`
                   : quizStatus === 'FAILED'
-                  ? 'Generation failed strict validation and was not partially published.'
+                  ? 'Generation paused/failed strict validation and was not partially published. Verified questions remain checkpointed for resume.'
                   : quizStatus === 'NOT_GENERATED'
                   ? data.isTodaySelected
-                    ? `Today’s fresh 80-question bilingual ${isMusicDay ? 'Music' : 'General Studies'} challenge has not been generated yet.`
+                    ? isFullMerit
+                      ? 'Today’s fresh 120-question bilingual Merit Paper (40 GS + 80 Music) has not been generated yet.'
+                      : `Today’s fresh 80-question bilingual ${isMusicDay ? 'Music' : 'General Studies'} challenge has not been generated yet.`
                     : `No daily quiz was published for ${data.selectedDate}. Select any date marked with a blue dot or checkmark.`
                   : data.isDateCompleted
                   ? `🎉 Completed for ${data.selectedDate}! You can retake this quiz anytime.`
                   : data.isTodaySelected
-                  ? `Complete today’s 80 bilingual questions in 80 minutes (no per-question timer) to maintain your ${data.streak.currentStreak}-day streak!`
+                  ? `Complete today’s ${targetQ} bilingual questions in ${durationMins} minutes (no per-question timer) to maintain your ${data.streak.currentStreak}-day streak!`
                   : `Opened ${data.selectedDate} from the calendar. Past-date attempts are saved in Practice without altering today’s streak.`}
               </p>
+
+              {(data.gsCurriculum || data.musicCurriculum) && (
+                <div
+                  style={{
+                    fontSize: '0.76rem',
+                    color: '#c4b5fd',
+                    background: 'rgba(139,92,246,0.12)',
+                    border: '1px solid rgba(139,92,246,0.28)',
+                    borderRadius: '8px',
+                    padding: '0.6rem 0.78rem',
+                    marginBottom: '1rem',
+                    lineHeight: 1.5,
+                  }}
+                >
+                  {data.musicCurriculum && (
+                    <div>
+                      <strong>
+                        Stage {data.musicCurriculum.stage} ({data.musicCurriculum.stageName}) • Week {data.musicCurriculum.weekNumber} Day {data.musicCurriculum.dayNumber}
+                      </strong>
+                    </div>
+                  )}
+                  {data.gsCurriculum && (
+                    <div style={{ color: '#fcd34d', marginTop: '0.15rem' }}>
+                      <strong>Part II GS (40 Qs):</strong>{' '}
+                      {data.gsCurriculum.unitQuotas.map((g) => `${g.shortName.split(' ')[0]} ${g.count}`).join(' · ')}
+                    </div>
+                  )}
+                  {data.musicCurriculum && (
+                    <div style={{ marginTop: '0.15rem' }}>
+                      <strong>Part III Music (80 Qs):</strong> 10-Unit Historical Weightage · Easy{' '}
+                      {data.musicCurriculum.overallDifficultyCounts.easy} / Mod{' '}
+                      {data.musicCurriculum.overallDifficultyCounts.medium} / Diff{' '}
+                      {data.musicCurriculum.overallDifficultyCounts.hard} / Adv{' '}
+                      {data.musicCurriculum.overallDifficultyCounts.advanced}{' '}
+                      · <Link href="/tre/music-hub" style={{ color: '#60a5fa', fontWeight: 700 }}>Syllabus &amp; Report →</Link>
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div className="streak-stats-row">
                 <div className="streak-stat">
@@ -233,7 +301,7 @@ export default function TreDailyQuizPage() {
                         disabled={isStarting}
                       >
                         {isStarting
-                          ? 'Preparing 80-Q Exam...'
+                          ? `Preparing ${targetQ}-Q Exam...`
                           : data.isDateCompleted
                           ? `🔁 Retake ${data.isTodaySelected ? 'Streak' : data.selectedDate} Quiz`
                           : data.isTodaySelected
@@ -256,12 +324,12 @@ export default function TreDailyQuizPage() {
                       <div
                         className="gen-progress-fill"
                         style={{
-                          width: `${Math.min(100, Math.round(((data.dailyQuiz.progressValidated || 0) / 80) * 100))}%`,
+                          width: `${Math.min(100, Math.round(((data.dailyQuiz.progressValidated || 0) / targetQ) * 100))}%`,
                         }}
                       />
                     </div>
                     <span>
-                      ⏳ Verifying &amp; deduplicating bilingual questions: {data.dailyQuiz.progressValidated || 0} / 80
+                      ⏳ Verifying &amp; checkpointing bilingual questions: {data.dailyQuiz.progressValidated || 0} / {targetQ}
                     </span>
                   </div>
                 )}
@@ -269,7 +337,7 @@ export default function TreDailyQuizPage() {
                 {data.isTodaySelected && (quizStatus === 'NOT_GENERATED' || quizStatus === 'FAILED') && (
                   <div className="notice-block">
                     {quizStatus === 'FAILED' && data.dailyQuiz.failureReason && (
-                      <p className="failure-reason">Last error: {data.dailyQuiz.failureReason}</p>
+                      <p className="failure-reason">Last status: {data.dailyQuiz.failureReason}</p>
                     )}
                     <button
                       type="button"
@@ -279,10 +347,12 @@ export default function TreDailyQuizPage() {
                     >
                       {isGenerating ? (
                         <>
-                          <span className="spinner" /> Generating 80 Bilingual Qs...
+                          <span className="spinner" /> Generating {targetQ} Bilingual Qs...
                         </>
                       ) : quizStatus === 'FAILED' ? (
-                        '🔄 Retry Daily Quiz Generation'
+                        '🔄 Resume / Retry Daily Quiz Generation'
+                      ) : isFullMerit ? (
+                        '⚡ Generate Today’s 120-Q Merit Paper (40 GS + 80 Music)'
                       ) : (
                         `⚡ Generate Today’s 80-Q ${isMusicDay ? 'Music' : 'General'} Quiz`
                       )}
