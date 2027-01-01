@@ -1,4 +1,5 @@
 import { safeJsonParse } from '@/lib/services/gemini';
+import { sanitizeNonCodeMath } from '@/lib/utils/math-format';
 
 const VERIFY_MODELS = [
   'gemini-2.5-flash',
@@ -161,9 +162,13 @@ export async function verifyTreQuestionsTwoPass(
 
     const pass1Prompt = `You are an independent BPSC TRE Music & STET Layer-1 & Layer-2 auditor.
 For EVERY MCQ below, verify BOTH:
-- LAYER 1 (Syllabus, Clarity & BPSC Standard): Is it clearly inside the official BPSC TRE / STET syllabus, unambiguous, factually grounded, and appropriately calibrated (no obscure unverifiable trivia)?
-- LAYER 2 (Blind Solve Answer Validation — NO proposed key shown!): Solve completely from scratch and verify exact academic truth for ragas, thaats, vadi/samvadi, tala matras/vibhags/tali/khali, 10 prans, grantha authors/chapters, gharanas, Carnatic 72 Melakarta/Suladi talas, Bihar folk songs, math arithmetic, history, geography, science, and grammar.
-If a question is outside syllabus, factually uncertain, ambiguous, has zero valid options, or has multiple valid options, set "valid": false and "inSyllabus": false if off-syllabus.
+- LAYER 1 (Syllabus, Subject Purity, Difficulty & Simple English):
+  • Inside the official BPSC TRE / STET syllabus and unambiguous?
+  • If subject is "Mathematics": MUST be pure numerical/algebra/geometry/mensuration/DI math — REJECT ("valid": false) any Reasoning question (coding-decoding, blood relations, direction sense, syllogism, letter series)!
+  • Medium-to-Hard conceptual rigor (reject trivial/basic school filler)?
+  • Written in SIMPLE, CLEAR, easy-to-understand English (no confusing/wordy wording)?
+- LAYER 2 (Blind Solve Answer Validation — NO proposed key shown!): Solve completely from scratch and double-check EVERY arithmetic calculation, historical date, scientific fact, Current Affairs claim (reject uncertain/unverified events!), and classical music rule (ragas, thaats, vadi/samvadi, tala matras/vibhags/tali/khali, 10 prans, grantha authors, gharanas, Carnatic comparisons, Bihar folk).
+If a question is outside syllabus, wrong subject (e.g. Reasoning in Math), factually uncertain, ambiguous, has zero valid options, or has multiple valid options, set "valid": false and "inSyllabus": false if off-syllabus.
 
 Questions:
 ${JSON.stringify(blindPayload, null, 2)}
@@ -230,11 +235,14 @@ Rules:
     const pass2Prompt = `You are a senior bilingual (Hindi & English) BPSC TRE Music editor performing FINAL Layer-3 (Explanation & Academic Audit) and Layer-4 (Proofread & Bilingual Parity) verification before publishing.
 
 For EACH question:
-1. LAYER 3 (Explanation & Academic Accuracy): Cross-check EVERY fact, number, date, raga/tala property, grantha detail, and step in BOTH "explanation" (English) and "explanationHi" (Hindi) against "verifiedAnswer" AND "independentWork". Ensure it explains the underlying concept clearly and distinguishes similar concepts/distractors (e.g., Yaman vs Bilawal, Natyashastra vs Sangeet Ratnakara, Hindustani vs Carnatic).
-2. LAYER 4 (Bilingual Parity & Proofread): Verify ZERO typos, broken Devanagari/Unicode escapes, redundant phrasing, or missing context in English or Hindi. Verify all 4 options A–D are distinct AND strictly aligned (A↔A, B↔B, C↔C, D↔D).
+1. LAYER 3 (Explanation & Academic Accuracy): Cross-check EVERY fact, number, calculation step, date, raga/tala property, grantha detail, and scientific/Current Affairs claim in BOTH "explanation" (English) and "explanationHi" (Hindi) against "verifiedAnswer" AND "independentWork". Ensure it clearly explains: (a) why the answer is right, (b) the core concept in simple language + an example when useful, and (c) why confusing alternatives are wrong — without repeating the question unnecessarily.
+2. LAYER 4 (Simple Clear English, No LaTeX & Bilingual Parity):
+   - Simplify any unnecessarily difficult vocabulary or long convoluted English sentence into SHORT, CLEAR, easy-to-understand English while keeping the exact concept intact!
+   - Remove ANY raw LaTeX ($...$, \\times, \\frac, \\Theta, \\log) — use clean Unicode (×, ÷, ², ³, √, π, ≤, ≥, %).
+   - Verify ZERO typos, broken Devanagari/Unicode escapes, or redundant phrasing in English or Hindi. Verify all 4 options A–D are distinct AND strictly aligned (A↔A, B↔B, C↔C, D↔D).
 3. Verify explanations are point-wise ("Step 1: ... Step 2: ... Step 3: ..." / "चरण 1: ... चरण 2: ... चरण 3: ...").
 4. If the question is factually uncertain, unverified, contradictory, or unsolvable, set "reject": true.
-5. If minor typos, option mismatch, or weak explanations exist, fix cleanly in fixedText, fixedOptions, fixedTextHi, fixedOptionsHi, fixedExplanation, fixedExplanationHi.
+5. If wording is too hard/ambiguous, has raw LaTeX, option mismatch, or weak explanation, fix cleanly in fixedText, fixedOptions, fixedTextHi, fixedOptionsHi, fixedExplanation, fixedExplanationHi.
 
 Questions:
 ${JSON.stringify(auditPayload, null, 2)}
@@ -322,6 +330,12 @@ Return ONLY a JSON array:
         continue;
       }
 
+      q.text = sanitizeNonCodeMath(q.text);
+      q.textHi = sanitizeNonCodeMath(q.textHi);
+      q.options = q.options.map((o) => sanitizeNonCodeMath(o));
+      q.optionsHi = q.optionsHi.map((o) => sanitizeNonCodeMath(o));
+      q.explanation = sanitizeNonCodeMath(q.explanation);
+      q.explanationHi = sanitizeNonCodeMath(q.explanationHi);
       q.correctAnswer = normalizeLetter(q.correctAnswer);
       q.pass1Verified = true;
       q.pass2Verified = true;

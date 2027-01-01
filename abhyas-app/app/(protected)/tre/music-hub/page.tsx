@@ -60,10 +60,10 @@ function TreMusicHubContent() {
     <div className="container page-wrapper hub-wrap">
       <div className="hub-head">
         <div>
-          <span className="badge">🏫 BPSC TRE MERIT PAPER • 40 GS + 80 MUSIC (120 Qs)</span>
+          <span className="badge">🏫 BPSC TRE MUSIC MERIT PAPER • PART A (40) + PART B (80) = 120 Qs</span>
           <h1>Historical Analysis, Syllabus &amp; Analytics Hub</h1>
           <p className="sub">
-            Daily 120-Q Merit Paper engine (Part II General Studies 40 Qs + Part III Music 80 Qs) — Stage {roadmap.currentStage.stage} ({roadmap.currentStage.name}) · Week {roadmap.weekNumber} · Day {roadmap.dayNumber}.
+            Daily 120-Q Merit Paper (Part A: GK, GS, Mathematics &amp; Current Affairs 40 Qs + Part B: Music 80 Qs) — Medium 40% / Moderate-to-Difficult 35% / Hard 25%.
           </p>
         </div>
         <div className="head-btns">
@@ -180,7 +180,7 @@ function TreMusicHubContent() {
           {gsUnitsMatrix.length > 0 && (
             <>
               <div className="glass-card notice" style={{ borderLeftColor: '#f59e0b' }}>
-                <strong>Part II: General Studies (40 Qs / Day — PYQ Review Matrix):</strong>{' '}
+                <strong>Part A – GK, GS, Mathematics &amp; Current Affairs (40 Qs / Day):</strong>{' '}
                 {gsAnalysisNote}
               </div>
               <div className="unit-grid">
@@ -216,7 +216,7 @@ function TreMusicHubContent() {
           )}
 
           <div className="glass-card notice">
-            <strong>Part III: Music Weightage Matrix (80 Qs / Day):</strong> High-yield units carry larger daily quotas based on aggregated TRE 2.0/3.0 review ranges while every official syllabus unit is covered systematically every cycle.
+            <strong>Part B – Music Weightage Matrix (80 Qs / Day):</strong> High-yield units carry larger daily quotas based on aggregated TRE 2.0/3.0 review ranges while every official syllabus unit is covered systematically every cycle.
           </div>
           <div className="unit-grid">
             {matrix.map((u: any) => (
@@ -328,7 +328,7 @@ function TreMusicHubContent() {
           </div>
           {Array.isArray(roadmap.gsAllocations) && roadmap.gsAllocations.length > 0 && (
             <section className="glass-card card">
-              <h2>Today&apos;s Part II General Studies Plan (40 Qs Total)</h2>
+              <h2>Today&apos;s Part A Plan — GK, GS, Mathematics &amp; Current Affairs (40 Qs)</h2>
               <p className="muted">{gsAnalysisNote}</p>
               <div className="alloc-list">
                 {roadmap.gsAllocations.map((g: any) => (
@@ -344,7 +344,7 @@ function TreMusicHubContent() {
             </section>
           )}
           <section className="glass-card card">
-            <h2>Today&apos;s Part III Music Plan (80 Qs Total)</h2>
+            <h2>Today&apos;s Part B Plan — Music (80 Qs)</h2>
             <p className="muted">{roadmap.todayFocusSummary}</p>
             <div className="diff-mix" style={{ marginBottom: '0.85rem' }}>
               <span>Easy: <strong>{roadmap.todayDifficultyMix.easy}</strong></span>

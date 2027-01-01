@@ -11,7 +11,7 @@ const QuizAnswerSchema = new mongoose.Schema({
   questionId: { type: String, required: true, index: true },
   questionNumber: { type: Number, required: true },
   subjectCode: { type: String, required: true, index: true },
-  difficulty: { type: String, enum: ['easy', 'medium', 'hard'], required: true },
+  difficulty: { type: String, enum: ['easy', 'medium', 'hard', 'advanced'], required: true },
   questionType: { type: String, enum: ['MCQ', 'NAT', 'CODING'], required: true },
   selectedAnswer: { type: String, default: '' },
   correctAnswer: { type: String, required: true },

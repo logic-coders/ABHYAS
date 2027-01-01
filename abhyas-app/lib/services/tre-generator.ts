@@ -17,6 +17,7 @@ import {
 } from '@/lib/types';
 import { getTodayDateIST } from '@/lib/utils/date-utils';
 import { safeJsonParse } from '@/lib/services/gemini';
+import { sanitizeNonCodeMath } from '@/lib/utils/math-format';
 import {
   buildNumericSkeleton,
   checkQuestionDuplicate,
@@ -232,16 +233,20 @@ function normalizeOptions(raw: any): string[] | null {
 }
 
 const THINKING_OUT_LOUD_RE = /\b(wait,|let's re-evaluate|hmm|actually wait|let me check|let's double check)\b/i;
+// Strict anti-Reasoning guard: Part A Mathematics must contain PURE Math only — NEVER Reasoning!
+const REASONING_LEAK_RE = /\b(coding-decoding|blood relations?|direction sense|syllogism|mirror image|water image|alphabet series|letter series|seating arrangement|coded as|certain code|coding language|pointing to a photograph|statements:\s*all|statements:\s*some)\b/i;
 
 function validateTreCandidate(raw: any, plan: TreBatchPlan): { ok: boolean; question?: CandidateTreQuestion; reason?: string } {
   if (!raw || typeof raw !== 'object') return { ok: false, reason: 'Invalid object' };
-  const text = String(raw.text || raw.questionEn || '').trim();
-  const textHi = String(raw.textHi || raw.questionHi || '').trim();
-  const options = normalizeOptions(raw.options || raw.optionsEn);
-  const optionsHi = normalizeOptions(raw.optionsHi);
+  const text = sanitizeNonCodeMath(String(raw.text || raw.questionEn || '').trim());
+  const textHi = sanitizeNonCodeMath(String(raw.textHi || raw.questionHi || '').trim());
+  const rawOpts = normalizeOptions(raw.options || raw.optionsEn);
+  const options = rawOpts ? rawOpts.map((o) => sanitizeNonCodeMath(o)) : null;
+  const rawOptsHi = normalizeOptions(raw.optionsHi);
+  const optionsHi = rawOptsHi ? rawOptsHi.map((o) => sanitizeNonCodeMath(o)) : null;
   const correctAnswer = String(raw.correctAnswer || '').trim().toUpperCase().replace(/[^A-D]/g, '').slice(0, 1);
-  const explanation = String(raw.explanation || '').trim();
-  const explanationHi = String(raw.explanationHi || '').trim();
+  const explanation = sanitizeNonCodeMath(String(raw.explanation || '').trim());
+  const explanationHi = sanitizeNonCodeMath(String(raw.explanationHi || '').trim());
   const diffRaw = String(raw.difficulty || 'medium').toLowerCase();
   const difficulty: 'easy' | 'medium' | 'hard' | 'advanced' =
     diffRaw === 'easy' || diffRaw === 'hard' || diffRaw === 'advanced' ? diffRaw : 'medium';
@@ -262,6 +267,14 @@ function validateTreCandidate(raw: any, plan: TreBatchPlan): { ok: boolean; ques
   }
   if (THINKING_OUT_LOUD_RE.test(explanation + explanationHi)) {
     return { ok: false, reason: 'Explanation contains draft thinking phrases' };
+  }
+  // Reject basic 'easy' filler when Medium-to-Hard quota is enforced
+  if (plan.easyCount === 0 && difficulty === 'easy') {
+    return { ok: false, reason: 'Easy question rejected — Medium-to-Hard standard enforced' };
+  }
+  // Reject Reasoning questions inside pure Mathematics batch (Part A mandatory rule)
+  if (plan.syllabusUnit === 'GS_MATH' && REASONING_LEAK_RE.test(`${raw.topic || ''} ${text} ${explanation}`)) {
+    return { ok: false, reason: 'Reasoning question rejected inside pure Mathematics batch' };
   }
 
   return {
@@ -310,18 +323,28 @@ function buildTrePrompt(params: {
 
   const musicExtraBlock =
     plan.section === 'MUSIC'
-      ? `- Section: Part III — Music (संगीत, 80 Marks Merit Paper)
+      ? `- Section: Part B — Music (संगीत, 80 Questions)
 - Preparation Stage: Stage ${plan.stageNumber} (${plan.stageName}) — Week ${plan.weekNumber}, Day ${plan.dayNumber}
 - Historical Hotspot Reinforcement: ${plan.secondaryHotspot}
-- Question Category Mix (do NOT write only one-line factual trivia!): ${plan.categoryFocus?.join(', ')}
+- Question Category Mix (avoid only one-line trivia!): ${plan.categoryFocus?.join(', ')}
 - Academic Reference Standard: ${plan.academicRefs?.join('; ')}
-- CALIBRATION: Maintain BPSC TRE 2.0/3.0 TGT/PGT standard, with "advanced" items pushed slightly ABOVE the historical average via statement-based/comparative/analytical distinctions strictly inside the official syllabus (NOT obscure unverifiable trivia).`
+- SUBJECT RULE (Music): Keep exact classical music terminology (raga, thaat, vadi/samvadi, tala, matra, shruti, gharana, grantha), but frame questions in SIMPLE, CLEAR English and explain technical terms simply inside the explanation.`
       : plan.section === 'GS'
-      ? `- Section: Part II — General Studies (सामान्य अध्ययन, 40 Marks Merit Paper)
+      ? `- Section: Part A — GK, GS, Mathematics & Current Affairs (40 Questions)
 - Preparation Stage: Stage ${plan.stageNumber} (${plan.stageName}) — Week ${plan.weekNumber}, Day ${plan.dayNumber}
-- PYQ Hotspot Reinforcement: ${plan.secondaryHotspot}
+- Historical Hotspot Reinforcement: ${plan.secondaryHotspot}
 - Academic Anchor: ${plan.academicRefs?.join('; ') || 'Bihar SCERT & NCERT Class 6–10'}
-- CALIBRATION: Strictly match BPSC TRE 1.0–3.0 Part II General Studies level (Bihar SCERT/NCERT Class 6–10). For Current Affairs/GA, ask ONLY verified static GA, official govt schemes, ISRO milestones, awards, and international HQs — NEVER invent unverified future or speculative 2026 news! For Bihar GK, rely ONLY on verified historical/geographical facts and official Census 2011 data.`
+- SUBJECT RULE: ${
+          plan.syllabusUnit === 'GS_MATH'
+            ? 'PURE MATHEMATICS ONLY! Generate real numerical/algebra/geometry/mensuration/percentage/ratio/profit-loss/SI-CI/time-work/TSD/data-interpretation problems. STRICTLY ZERO Reasoning (NO coding-decoding, NO blood relations, NO direction sense, NO syllogism, NO letter series!). Double-check EVERY calculation TWICE and show clear step-by-step arithmetic in the explanation.'
+            : plan.syllabusUnit === 'GS_HISTORY'
+            ? 'Ask factual & conceptual questions covering Ancient, Medieval, Modern Indian History, INM, and Bihar History using straightforward, easy-to-read language.'
+            : plan.syllabusUnit === 'GS_GEOGRAPHY'
+            ? 'Cover Physical, Indian, World, Rivers/Mountains/Climate, Agriculture/Resources, and Bihar Geography. Keep geographical terms accurate and explanations simple.'
+            : plan.syllabusUnit === 'GS_SCIENCE'
+            ? 'Cover Physics, Chemistry, Biology, Scientific Discoveries, and Everyday Science. Use clear everyday language without losing scientific accuracy.'
+            : 'Cover National/International/Bihar Current Affairs, Govt Schemes, Awards, Sports, Appointments, Science & Tech, and Reports/Indices with clear context & exact dates. ONLY use verified, well-documented facts — NEVER invent or guess uncertain/unverified events!'
+        }`
       : '';
 
   return `You are a senior BPSC TRE & STET paper setter creating official-standard ORIGINAL MODELLED bilingual exam questions (never claimed as verbatim PYQs) for date ${quizDate}.
@@ -329,20 +352,25 @@ function buildTrePrompt(params: {
 Generate EXACTLY ${needed} ${isReplacement ? 'REPLACEMENT ' : ''}brand-new, factual, typo-free Multiple Choice Questions (4 options A, B, C, D) from:
 - Subject: "${plan.subjectName}"
 - Focus area: ${plan.focusTopic}
-- Target difficulty mix: easy=${plan.easyCount}, medium=${plan.mediumCount}, hard=${plan.hardCount}${plan.advancedCount > 0 ? `, advanced=${plan.advancedCount}` : ''}
+- MANDATORY Difficulty Mix (NO "easy" basic filler!): medium=${plan.mediumCount} (Medium 40%), hard=${plan.hardCount} (Moderate-to-Difficult 35%), advanced=${plan.advancedCount} (Hard 25%) — label difficulty strictly as "medium", "hard", or "advanced".
 ${musicExtraBlock}
 
-STRICT QUALITY RULES:
+MANDATORY SIMPLE LANGUAGE & QUALITY RULES:
 1. ${langRule}
-2. Every question must be self-contained, factual, unambiguous, with EXACTLY ONE indisputable correct option.
-3. ZERO typing errors, spelling mistakes, literal \\uXXXX escapes, or duplicate options.
-4. For Math questions, double-check every arithmetic calculation TWICE.
-5. For Music questions, double-check all raga thaats, vadi/samvadi, tala matras/vibhags/tali/khali, 10 prans, grantha authors/chapters, gharanas, and Carnatic comparisons against standard academic treatises.
-6. Write point-wise explanations distinguishing similar concepts:
-   - "explanation": "Step 1: [Core fact/rule]. Step 2: [Application/distinction]. Step 3: [Why option X is right and distractors fail]."
-   - "explanationHi": "चरण 1: [मुख्य तथ्य/नियम]। चरण 2: [विश्लेषण/अंतर]। चरण 3: [विकल्प X क्यों सही है]।"
-7. Include "category" ("conceptual" | "historical" | "technical" | "analytical" | "application") and "academicBasis" (short treatise/syllabus ref).
-8. NEVER include draft monologue ("wait", "let me check", "hmm").
+2. SIMPLE, CLEAR ENGLISH (CRITICAL):
+   - Use short, direct, meaningful sentences.
+   - Avoid unnecessarily hard vocabulary, ornate phrasing, or complex grammar.
+   - Medium-to-Hard difficulty MUST come from the CONCEPT or CALCULATION being tested — NEVER from difficult English!
+   - All 4 options A–D must be short, clear, easy to understand, and unambiguous.
+3. NO RAW LaTeX ($...$, \\times, \\frac, \\Theta, \\log)! Write plain readable Unicode: ×, ÷, ², ³, √, π, ≤, ≥, %, →.
+4. ZERO typing errors, spelling mistakes, literal \\uXXXX escapes, or duplicate options.
+5. For Mathematics questions, verify every arithmetic calculation TWICE and keep numbers clean and realistic.
+6. For Music questions, double-check raga thaats, vadi/samvadi, tala matras/vibhags/tali/khali, 10 prans, grantha authors/chapters, gharanas, and Carnatic comparisons against standard academic treatises.
+7. Write simple, point-wise explanations (do NOT repeat the question unnecessarily):
+   - "explanation": "Step 1: [Why correct / simple core concept or formula]. Step 2: [Step-by-step calculation or relevant example]. Step 3: [Why confusing alternatives are wrong]."
+   - "explanationHi": "चरण 1: [सरल मुख्य अवधारणा/सूत्र]। चरण 2: [क्रमशः गणना या उदाहरण]। चरण 3: [अन्य विकल्प क्यों गलत हैं]।"
+8. Include "category" ("conceptual" | "historical" | "technical" | "analytical" | "application") and "academicBasis" (short treatise/textbook/source ref).
+9. NEVER include draft monologue ("wait", "let me check", "hmm").
 ${avoidBlock}
 
 Return ONLY a valid JSON array of EXACTLY ${needed} objects (no markdown fences):
@@ -351,10 +379,10 @@ Return ONLY a valid JSON array of EXACTLY ${needed} objects (no markdown fences)
     "topic": "Specific topic",
     "difficulty": "medium",
     "category": "analytical",
-    "academicBasis": "Sangeet Ratnakara / Bhatkhande",
-    "text": "Complete question in English...",
+    "academicBasis": "NCERT / Sangeet Ratnakara / PIB",
+    "text": "Short, clear question in simple English...",
     "options": ["A. First", "B. Second", "C. Third", "D. Fourth"],
-    "textHi": "हिन्दी में पूर्ण प्रश्न...",
+    "textHi": "सरल हिन्दी में पूर्ण प्रश्न...",
     "optionsHi": ["A. पहला", "B. दूसरा", "C. तीसरा", "D. चौथा"],
     "correctAnswer": "A",
     "explanation": "Step 1: ... Step 2: ... Step 3: ...",
@@ -653,7 +681,7 @@ export async function generateTreDailyQuiz(options?: {
       : `Daily Streak Quiz — TRE General Studies (${quizDate})`;
   const description =
     dayType === 'FULL_MERIT' && musicCurriculum
-      ? `120 bilingual (Hindi + English) BPSC TRE Merit Qs in 120 mins • Part II: General Studies (40 Qs) + Part III: Music (80 Qs) • Stage ${musicCurriculum.stage} (${musicCurriculum.stageName}) • 4-layer verified.`
+      ? `120 bilingual (Hindi + English) BPSC TRE Merit Qs in 120 mins • Part A: GK, GS, Mathematics & Current Affairs (40 Qs: Math 10, History 8, Geography 7, Science 8, Current Affairs 7) + Part B: Music (80 Qs) • Medium-to-Hard (40% / 35% / 25%) • Simple clear English.`
       : dayType === 'MUSIC' && musicCurriculum
       ? `80 bilingual (Hindi + English) BPSC TRE Music Qs in 80 mins • Stage ${musicCurriculum.stage} (${musicCurriculum.stageName}) • Historical 10-unit weightage & 4-layer verification.`
       : '80 bilingual (Hindi + English) questions across Math, Modern History, Indian & Global Geography, Science, English & Hindi in one holistic 80-minute timed exam.';
@@ -922,9 +950,20 @@ export async function generateTreDailyQuiz(options?: {
     }
 
     const readyTotal = chosenGs.length + chosenMusic.length + chosenLegacy.length;
+    // Mandatory Part A 5-subject safety assertion (Mathematics can NEVER be omitted!)
+    const partAMathCount = dayType === 'FULL_MERIT' ? (byPlanUnit.get('GS_MATH') || []).length : 1;
+    const partAHistCount = dayType === 'FULL_MERIT' ? (byPlanUnit.get('GS_HISTORY') || []).length : 1;
+    const partAGeoCount = dayType === 'FULL_MERIT' ? (byPlanUnit.get('GS_GEOGRAPHY') || []).length : 1;
+    const partASciCount = dayType === 'FULL_MERIT' ? (byPlanUnit.get('GS_SCIENCE') || []).length : 1;
+    const partACaCount = dayType === 'FULL_MERIT' ? (byPlanUnit.get('GS_CA_GA') || []).length : 1;
+    const missingPartAMandatory =
+      dayType === 'FULL_MERIT' &&
+      (partAMathCount < 10 || partAHistCount < 8 || partAGeoCount < 7 || partASciCount < 8 || partACaCount < 7);
+
     if (
       missingUnits.length > 0 ||
       readyTotal !== targetTotal ||
+      missingPartAMandatory ||
       (dayType === 'FULL_MERIT' && (chosenGs.length !== TRE_GS_DAILY_QUESTIONS || chosenMusic.length !== TRE_MUSIC_DAILY_QUESTIONS))
     ) {
       const checkpointedValid = allPlans.reduce((acc, p) => acc + Math.min((byPlanUnit.get(p.label) || []).length, p.count), 0);

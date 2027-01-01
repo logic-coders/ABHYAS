@@ -82,9 +82,9 @@ export default function AdminTreDailyManager() {
 
   return (
     <div className="glass-card tre-admin-mgr">
-      <h2 className="tm-title">🔥 TRE Daily Quiz Generator (120 Qs / 120 Mins • 40 GS + 80 Music)</h2>
+      <h2 className="tm-title">🔥 TRE Daily Quiz Generator (120 Qs / 120 Mins • Part A 40 + Part B 80)</h2>
       <p className="tm-desc">
-        Generates the complete bilingual (Hindi &amp; English) BPSC TRE Merit Paper daily at 5:00 AM IST: <strong>Part II General Studies (40 Qs)</strong> + <strong>Part III Music (80 Qs)</strong> with DB-checkpointed resume, persistent deduplication, and 4-layer verification.
+        Generates the complete bilingual (Hindi &amp; English) BPSC TRE Merit Paper daily at 5:00 AM IST: <strong>Part A – GK, GS, Mathematics &amp; Current Affairs (40 Qs: Math 10, History 8, Geography 7, Science 8, CA 7)</strong> + <strong>Part B – Music (80 Qs)</strong> • Medium 40% / Mod–Diff 35% / Hard 25% • Simple clear English • 4-layer verification.
       </p>
 
       <div className="tm-controls">

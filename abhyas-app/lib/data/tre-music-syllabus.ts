@@ -43,10 +43,10 @@ export const TRE_MUSIC_DIFFICULTY_LEVELS: {
   labelHi: string;
   description: string;
 }[] = [
-  { key: 'easy', label: 'Easy', labelHi: 'सरल', description: 'Fundamental concepts, core definitions & standard NCERT/textbook recall.' },
-  { key: 'medium', label: 'Moderate', labelHi: 'मध्यम', description: 'Actual BPSC TRE 2.0 / 3.0 examination standard (TGT 9–10 / PGT 11–12).' },
-  { key: 'hard', label: 'Difficult', labelHi: 'कठिन', description: 'Conceptual, statement-based & comparative analysis requiring deeper mastery.' },
-  { key: 'advanced', label: 'Advanced', labelHi: 'उच्चस्तरीय', description: 'Slightly above historical BPSC average — edge cases & subtle distinctions strictly inside syllabus.' },
+  { key: 'easy', label: 'Easy (Legacy)', labelHi: 'सरल (पूर्व)', description: 'Legacy pre-2027 quizzes only — excluded from new daily quizzes from 2 Jan 2027.' },
+  { key: 'medium', label: 'Medium (40%)', labelHi: 'मध्यम (40%)', description: 'Standard BPSC TRE conceptual & numerical level in simple clear English.' },
+  { key: 'hard', label: 'Moderate to Difficult (35%)', labelHi: 'मध्यम से कठिन (35%)', description: 'Analytical, statement-based & multi-step problems slightly above average.' },
+  { key: 'advanced', label: 'Hard (25%)', labelHi: 'कठिन (25%)', description: 'Challenging syllabus-grounded edge cases & deep comparisons — never difficult English.' },
 ];
 
 export const TRE_MUSIC_CATEGORIES: { key: TreMusicCategory; label: string; labelHi: string }[] = [
@@ -340,174 +340,139 @@ export const TRE_MUSIC_HISTORICAL_REPORT = {
   ],
 };
 
-/* ─── BPSC TRE Part II – General Studies (40 Questions Daily, PYQ-Analysed) ─── */
+/* ─── BPSC TRE Part A – GK, GS, Mathematics & Current Affairs (40 Qs Daily, Active 2 Jan 2027+) ─── */
 
 export type TreGsUnitCode =
   | 'GS_MATH'
-  | 'GS_SCIENCE'
   | 'GS_HISTORY'
   | 'GS_GEOGRAPHY'
-  | 'GS_CA_GA'
-  | 'GS_BIHAR_GK'
-  | 'GS_POLITY_ECON';
+  | 'GS_SCIENCE'
+  | 'GS_CA_GA';
 
 export interface TreGsUnitDefinition {
   code: TreGsUnitCode;
-  subjectCode: string; // Maps cleanly into existing TRE subject codes (MATH, SCI, HIST, IND_GEO, GLO_GEO, etc.)
+  subjectCode: string; // Maps cleanly into existing TRE subject codes
   subjectName: string;
   order: number;
   name: string;
   nameHi: string;
   shortName: string;
-  dailyQuota: number; // EXACT sum across 7 units = 40 questions
-  historicalWeightRange: string; // Estimated TRE 1.0–3.0 PYQ review range (BPSC publishes no rigid fixed quota!)
+  dailyQuota: number; // EXACT sum across 5 mandatory subjects = 40 questions
+  historicalWeightRange: string;
   subtopics: string[];
   pyqHotspots: string[];
   academicReferences: string[];
 }
 
 /**
- * 7 Part II General Studies Units covering the EXACT 40-mark BPSC TRE TGT/PGT Merit GS paper.
- * Quotas sum to EXACTLY 40 (8 + 8 + 8 + 6 + 5 + 3 + 2 = 40).
+ * 5 Mandatory Part A Subjects summing to EXACTLY 40 questions/day (10 + 8 + 7 + 8 + 7 = 40).
+ * Mathematics is strictly PURE Mathematics — ZERO Reasoning allowed!
  */
 export const TRE_GS_UNITS: TreGsUnitDefinition[] = [
   {
     code: 'GS_MATH',
     subjectCode: 'MATH',
-    subjectName: 'Elementary Math & Reasoning',
+    subjectName: 'Mathematics',
     order: 1,
-    name: 'Elementary Mathematics & Mental Ability',
-    nameHi: 'प्राथमिक गणित एवं मानसिक क्षमता',
-    shortName: 'Math & Reasoning',
-    dailyQuota: 8,
-    historicalWeightRange: '7–10 Qs (TRE 1–3 Review Est.)',
+    name: 'Mathematics (Pure Quantitative — No Reasoning)',
+    nameHi: 'गणित (शुद्ध संख्यात्मक — बिना रीज़निंग)',
+    shortName: 'Mathematics',
+    dailyQuota: 10,
+    historicalWeightRange: '8–10 Qs (Mandatory Part A)',
     subtopics: [
+      'Number System, HCF & LCM, Simplification, Fractions, Surds & Indices',
       'Percentage, Profit & Loss, Discount, Ratio & Proportion, Average',
-      'Simple & Compound Interest, Time & Work, Pipes, Time-Speed-Distance',
-      'Number System, HCF/LCM, Simplification, Basic Algebra & Linear/Quadratic Equations',
-      'Mensuration (Area, Perimeter, Volume of cylinder/cone/sphere) & Basic Geometry',
-      'Reasoning: Number/Letter Series, Coding-Decoding, Blood Relations, Direction Sense, Syllogism',
+      'Simple & Compound Interest, Time & Work, Pipes & Cisterns, Time-Speed-Distance & Trains/Boats',
+      'Mensuration (2D Area/Perimeter & 3D Surface Area/Volume: cylinder, cone, sphere, cuboid)',
+      'Algebra (Linear & Quadratic Equations, Identities, AP/GP) & Geometry (triangles, circles, angles, polygons)',
+      'Data Interpretation (tables, bar/pie ratios, averages, percentage change) & Basic Probability/Statistics',
     ],
-    pyqHotspots: ['Profit/Loss & successive discounts', 'Compound interest difference', 'Linear equations & mensuration', 'Number series & coding-decoding'],
-    academicReferences: ['NCERT / SCERT Bihar Maths Class 6–10', 'BPSC TRE 1.0–3.0 GS Papers'],
+    pyqHotspots: ['Profit/Loss & successive discounts', 'CI vs SI difference', 'Time & Work / Speed-Distance', 'Mensuration & Algebra equations', 'Data Interpretation ratios'],
+    academicReferences: ['NCERT / SCERT Bihar Mathematics Class 6–10', 'BPSC TRE 1.0–3.0 Papers'],
+  },
+  {
+    code: 'GS_HISTORY',
+    subjectCode: 'HIST',
+    subjectName: 'History',
+    order: 2,
+    name: 'History (Ancient, Medieval, Modern, INM & Bihar)',
+    nameHi: 'इतिहास (प्राचीन, मध्यकालीन, आधुनिक, राष्ट्रीय आंदोलन व बिहार)',
+    shortName: 'History',
+    dailyQuota: 8,
+    historicalWeightRange: '7–9 Qs (TRE 1–3 Review Est.)',
+    subtopics: [
+      'Ancient Indian History: Indus Valley, Vedic Period, Buddhism & Jainism, Mauryas/Ashoka, Guptas, Harsha & ancient universities',
+      'Medieval Indian History: Delhi Sultanate, Mughal administration/art, Vijayanagara, Marathas, Bhakti & Sufi movements',
+      'Modern Indian History: British expansion, Revenue systems, Revolt of 1857 (incl. Veer Kunwar Singh), Socio-Religious Reforms',
+      'Indian National Movement: INC sessions, Partition of Bengal (1905), Swadeshi, Gandhian Era (Champaran 1917, Non-Cooperation, Dandi, Quit India 1942), INA & Acts (1909/1919/1935)',
+      'Bihar History: Magadh Empire, Nalanda & Vikramshila, Champaran Satyagraha, 1942 Quit India & key Bihar leaders',
+    ],
+    pyqHotspots: ['Champaran Satyagraha & Bihar freedom fighters', 'INC sessions & presidents', '1857 revolt leaders', 'Maurya/Gupta & Mughal administration'],
+    academicReferences: ['NCERT / Bihar SCERT History Class 6–10', 'Bipan Chandra (INM)'],
+  },
+  {
+    code: 'GS_GEOGRAPHY',
+    subjectCode: 'IND_GEO',
+    subjectName: 'Geography',
+    order: 3,
+    name: 'Geography (Physical, India, World & Bihar)',
+    nameHi: 'भूगोल (भौतिक, भारत, विश्व एवं बिहार भूगोल)',
+    shortName: 'Geography',
+    dailyQuota: 7,
+    historicalWeightRange: '5–7 Qs (TRE 1–3 Review Est.)',
+    subtopics: [
+      'Physical Geography: Earth interior, atmosphere layers, pressure belts, winds, cyclones, ocean currents, earthquakes & volcanoes',
+      'Indian Geography: Himalayas, Northern Plains, Peninsular Plateau, passes, islands, drainage (Ganga, Brahmaputra, Indus & Peninsular rivers), dams',
+      'Climate & Resources: Indian monsoon, soils (Alluvial, Black, Red, Laterite), agriculture (Kharif/Rabi), minerals, national parks & Ramsar sites',
+      'World Geography: Continents, straits, canals, major mountain ranges, deserts, grasslands & latitude/longitude time zones',
+      'Bihar Geography: Ganga plain, Kosi/Gandak/Son/Bagmati rivers, agro-climatic zones, Valmiki Tiger Reserve, Kanwar Lake & soils',
+    ],
+    pyqHotspots: ['Indian rivers, tributaries & dams', 'Monsoon & soil-crop pairing', 'Mountain passes, straits & ocean currents', 'Bihar rivers & reserves'],
+    academicReferences: ['NCERT / Bihar SCERT Geography Class 6–10'],
   },
   {
     code: 'GS_SCIENCE',
     subjectCode: 'SCI',
     subjectName: 'General Science',
-    order: 2,
-    name: 'General Science (Physics, Chemistry, Biology)',
+    order: 4,
+    name: 'General Science (Physics, Chemistry & Biology)',
     nameHi: 'सामान्य विज्ञान (भौतिकी, रसायन, जीवविज्ञान)',
     shortName: 'General Science',
     dailyQuota: 8,
     historicalWeightRange: '7–9 Qs (TRE 1–3 Review Est.)',
     subtopics: [
-      'Physics: Light (mirrors/lenses, human eye), Electricity (Ohm’s law, power), Motion, Force, Sound & SI Units',
-      'Chemistry: Acids, Bases & Salts, pH scale, Metals & Non-metals, Alloys, Carbon compounds, Chemical reactions',
-      'Biology: Cell organelles, Nutrition, Digestion, Respiration, Circulatory & Nervous systems, Hormones',
-      'Human Diseases (bacterial/viral/deficiency), Vitamins, Vaccines, Plant Physiology & Genetics basics',
+      'Physics: Light (mirrors/lenses, human eye defects), Electricity (Ohm’s law, circuits, power), Motion, Force, Work-Energy, Sound & SI Units',
+      'Chemistry: Acids, Bases & Salts, pH scale, Metals & Non-metals, Alloys, Carbon compounds, Chemical reactions & everyday chemistry',
+      'Biology: Cell organelles, Nutrition, Digestion, Respiration, Blood/Circulation, Nervous system, Hormones & Plant physiology',
+      'Scientific Discoveries & Everyday Applications: Vitamins, deficiency/infectious diseases, vaccines, genetics basics & major scientific inventions',
     ],
-    pyqHotspots: ['Mirror/lens formulas & SI units', 'pH, alloys & baking/washing soda', 'Deficiency diseases & vitamins', 'Human endocrine/digestive system'],
+    pyqHotspots: ['Mirror/lens formulas & SI units', 'pH, alloys & common salts', 'Vitamins & human diseases', 'Discoveries & everyday physics/chemistry'],
     academicReferences: ['Bihar SCERT & NCERT Science Class 6–10'],
-  },
-  {
-    code: 'GS_HISTORY',
-    subjectCode: 'HIST',
-    subjectName: 'Indian History & National Movement',
-    order: 3,
-    name: 'Indian History & National Movement (INM)',
-    nameHi: 'भारतीय इतिहास एवं राष्ट्रीय आंदोलन',
-    shortName: 'History & INM',
-    dailyQuota: 8,
-    historicalWeightRange: '7–9 Qs (TRE 1–3 Review Est.)',
-    subtopics: [
-      'Revolt of 1857 (causes, leaders incl. Kunwar Singh), Socio-Religious Reform Movements (Brahmo Samaj, Arya Samaj)',
-      'Indian National Congress sessions, Partition of Bengal (1905), Swadeshi, Surat Split, Home Rule League',
-      'Gandhian Era: Champaran (1917), Kheda, Non-Cooperation, Civil Disobedience (Dandi March), Quit India (1942)',
-      'Revolutionary movements, Subhas Chandra Bose (INA), Cabinet Mission, Constitutional Acts (1909, 1919, 1935)',
-      'Ancient & Medieval highlights: Indus Valley, Mauryas/Ashoka, Guptas, Bhakti & Sufi movements, Mughal administration',
-    ],
-    pyqHotspots: ['Champaran Satyagraha & Bihar freedom fighters', 'INC session presidents & years', '1857 revolt leaders', 'Quit India & Civil Disobedience chronology'],
-    academicReferences: ['NCERT History Class 8–10 & Bipan Chandra (INM)', 'Bihar SCERT History'],
-  },
-  {
-    code: 'GS_GEOGRAPHY',
-    subjectCode: 'IND_GEO',
-    subjectName: 'Geography & Environment',
-    order: 4,
-    name: 'Geography (India, World & Environment)',
-    nameHi: 'भूगोल एवं पर्यावरण',
-    shortName: 'Geography & Env',
-    dailyQuota: 6,
-    historicalWeightRange: '5–7 Qs (TRE 1–3 Review Est.)',
-    subtopics: [
-      'Indian Physiography: Himalayas, Northern Plains, Peninsular Plateau, Western/Eastern Ghats, Passes & Islands',
-      'Indian Drainage: Ganga, Brahmaputra, Indus & Peninsular rivers; Dams & Multipurpose projects',
-      'Climate, Indian Monsoon, Soils (Alluvial, Black, Red, Laterite), Natural Vegetation, National Parks & Ramsar sites',
-      'Agriculture (Kharif/Rabi), Minerals, Industries, Transport & World Geography (straits, continents, latitude/longitude)',
-      'Environment & Ecology: Ecosystems, Biodiversity hotspots, Greenhouse effect, Ozone depletion, Pollution Acts',
-    ],
-    pyqHotspots: ['Indian rivers & tributaries', 'Soil types & crop pairing', 'National parks & biosphere reserves', 'Monsoon & climate layers'],
-    academicReferences: ['NCERT / SCERT Geography Class 6–10'],
   },
   {
     code: 'GS_CA_GA',
     subjectCode: 'GEN_AWARENESS',
-    subjectName: 'Current Affairs & General Awareness',
+    subjectName: 'Current Affairs',
     order: 5,
-    name: 'Current Affairs & Static General Awareness',
-    nameHi: 'समसामयिकी एवं सामान्य जागरूकता',
-    shortName: 'Current Affairs & GA',
-    dailyQuota: 5,
+    name: 'Current Affairs (National, Intl, Bihar & Sci-Tech)',
+    nameHi: 'समसामयिकी (राष्ट्रीय, अंतर्राष्ट्रीय, बिहार व विज्ञान-प्रौद्योगिकी)',
+    shortName: 'Current Affairs',
+    dailyQuota: 7,
     historicalWeightRange: '5–7 Qs (TRE 1–3 Review Est.)',
     subtopics: [
-      'Static GA: International organisations & HQs (UN, WHO, IMF, WTO), Important days, Books & Authors, Classical dances',
-      'Major National Schemes, Scientific Missions (ISRO milestones), Awards (Bharat Ratna, Nobel, Padma, Sahitya Akademi)',
-      'Sports tournaments, Summits & Conferences, Important Constitutional/Institutional appointments',
+      'National Current Affairs & Government Schemes (verified official ministries, flagship schemes, dates & objectives)',
+      'International Current Affairs, Summits, Conferences & Global Organizations/HQs (UN, WHO, IMF, WTO, BRICS, G20)',
+      'Bihar Current Affairs, State Initiatives, Heritage & Verified Official Census/Development Facts',
+      'Awards & Honours (Bharat Ratna, Padma, Nobel, Sahitya Akademi, Jnanpith) & Major Sports Tournaments',
+      'Important Constitutional/Institutional Appointments, ISRO & Science-Tech Milestones, Reports & Indices',
     ],
-    pyqHotspots: ['Verified national schemes & awards', 'ISRO/science developments', 'International HQs & summits', 'Important books & authors'],
-    academicReferences: ['PIB, Official Govt Releases & Standard Static GA'],
-  },
-  {
-    code: 'GS_BIHAR_GK',
-    subjectCode: 'BIHAR_GK',
-    subjectName: 'Bihar Special GK',
-    order: 6,
-    name: 'Bihar Special General Knowledge',
-    nameHi: 'बिहार विशेष सामान्य ज्ञान',
-    shortName: 'Bihar GK',
-    dailyQuota: 3,
-    historicalWeightRange: '4–6 Qs (incl. Hist/Geo/CA overlap)',
-    subtopics: [
-      'Bihar History: Magadh Empire, Nalanda & Vikramshila, Buddhism/Jainism in Bihar, 1942 Quit India in Bihar',
-      'Bihar Geography: Ganga plains, Kosi, Gandak, Son, Bagmati, soils, Valmiki Tiger Reserve, Kanwar Lake, agro-climatic zones',
-      'Bihar Economy, Districts, Census highlights (2011 verified data), Art & Culture (Madhubani, Chhath, Folk heritage)',
-    ],
-    pyqHotspots: ['Bihar rivers & districts', 'Census 2011 literacy/sex ratio', 'Ancient Magadh/Nalanda facts', 'Bihar freedom struggle'],
-    academicReferences: ['Bihar SCERT Textbooks & Census 2011 Official Data'],
-  },
-  {
-    code: 'GS_POLITY_ECON',
-    subjectCode: 'POLITY_ECON',
-    subjectName: 'Indian Polity & Economy',
-    order: 7,
-    name: 'Indian Polity & Basic Economy',
-    nameHi: 'भारतीय राजव्यवस्था एवं अर्थव्यवस्था',
-    shortName: 'Polity & Economy',
-    dailyQuota: 2,
-    historicalWeightRange: '1–3 Qs (TRE 1–3 Review Est.)',
-    subtopics: [
-      'Indian Constitution: Preamble, Fundamental Rights (Art 12–35), DPSP (Art 36–51), Fundamental Duties, Important Amendments',
-      'Parliament, President, Governor, Supreme Court, Election Commission & Panchayati Raj (73rd/74th Amendments)',
-      'Basic Economy: GDP/GNP, Inflation, RBI Repo/CRR/SLR, Fiscal Deficit, NITI Aayog, Five-Year Plans & Union Budget basics',
-    ],
-    pyqHotspots: ['Fundamental Rights & Articles', '73rd Amendment / Panchayati Raj', 'Constitutional bodies', 'GDP & monetary policy basics'],
-    academicReferences: ['NCERT Political Science & Economics Class 9–11'],
+    pyqHotspots: ['Verified government schemes & launch dates', 'Awards, honours & sports', 'ISRO & science milestones', 'Global reports, summits & appointments'],
+    academicReferences: ['PIB, Official Govt Releases & Standard Verified Sources'],
   },
 ];
 
 export const TRE_GS_TOTAL_DAILY_QUOTA = TRE_GS_UNITS.reduce((acc, u) => acc + u.dailyQuota, 0); // 40
 
 export const TRE_GS_ANALYSIS_NOTE =
-  'BPSC does NOT publish a rigid per-subject numerical breakup for Part II (40 GS marks). Quotas above (Math/Reasoning 8, Science 8, History/INM 8, Geography/Env 6, CA/GA 5, Bihar GK 3, Polity/Econ 2 = 40) reflect observed TRE 1.0–3.0 PYQ review ranges anchored to Bihar SCERT & NCERT Class 6–10.';
+  'Starting 2 January 2027, Part A (40 Qs) enforces all 5 mandatory subjects every day: Mathematics 10 (pure Math — ZERO Reasoning), History 8 (incl. Bihar History), Geography 7 (incl. Bihar Geography), General Science 8, and Current Affairs 7 (incl. Bihar CA) = 40 Qs. Part B retains all 80 Music Qs (total 120 Qs, Medium 40% / Moderate-to-Difficult 35% / Hard 25%).';
 

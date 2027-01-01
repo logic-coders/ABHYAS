@@ -31,32 +31,32 @@ export const TRE_MUSIC_ROADMAP_STAGES: TreMusicStageDefinition[] = [
     name: 'Foundation',
     nameHi: 'आधार निर्माण (Foundation)',
     dayRange: 'Days 1–20',
-    goal: 'Lock down core Hindustani theory: Naad, 22 Shrutis, Swara/Saptak, 10 Thaats, common Talas, basic treatises, and Bihar folk fundamentals.',
-    difficultyRatios: { easy: 0.25, medium: 0.50, hard: 0.20, advanced: 0.05 },
+    goal: 'Build core BPSC TRE concepts in simple, clear language across Part A (Math, History, Geography, Science, Current Affairs) and Part B (Music) at Medium-to-Hard exam standard.',
+    difficultyRatios: { easy: 0, medium: 0.40, hard: 0.35, advanced: 0.25 },
   },
   {
     stage: 2,
     name: 'Syllabus Coverage',
     nameHi: 'पूर्ण पाठ्यक्रम कवरेज',
     dayRange: 'Days 21–50',
-    goal: 'Systematically cover EVERY official TGT/PGT & STET unit subtopic, prioritizing historically high-weightage Raga/Thaat/Tala/Grantha hotspots.',
-    difficultyRatios: { easy: 0.15, medium: 0.45, hard: 0.28, advanced: 0.12 },
+    goal: 'Systematically cover every Part A & Part B syllabus topic using historical BPSC TRE weightage with Medium-to-Hard conceptual rigor.',
+    difficultyRatios: { easy: 0, medium: 0.40, hard: 0.35, advanced: 0.25 },
   },
   {
     stage: 3,
     name: 'Advanced Examination Practice',
     nameHi: 'उच्चस्तरीय परीक्षा अभ्यास',
     dayRange: 'Days 51–80',
-    goal: 'Introduce controlled analytical & slightly above-BPSC questions: statement comparisons, Samprakriti ragas, Layakari arithmetic & Carnatic equivalents.',
-    difficultyRatios: { easy: 0.08, medium: 0.37, hard: 0.35, advanced: 0.20 },
+    goal: 'Deepen analytical accuracy across statement comparisons, numerical problems, Samprakriti ragas, Layakari math & verified Current Affairs.',
+    difficultyRatios: { easy: 0, medium: 0.40, hard: 0.35, advanced: 0.25 },
   },
   {
     stage: 4,
     name: 'Final Revision',
     nameHi: 'अंतिम पुनरावृत्ति (Final Revision)',
     dayRange: 'Days 81+',
-    goal: 'High-yield historical weightage sprint reinforcing key treatises, maestros, ragas, talas, Bihar traditions & weak concepts at full exam rigor.',
-    difficultyRatios: { easy: 0.10, medium: 0.40, hard: 0.33, advanced: 0.17 },
+    goal: 'High-yield historical weightage sprint reinforcing Mathematics, History, Geography, Science, Current Affairs, and all 10 Music units.',
+    difficultyRatios: { easy: 0, medium: 0.40, hard: 0.35, advanced: 0.25 },
   },
 ];
 
@@ -256,8 +256,9 @@ export interface TreGsUnitBatchPlan {
 }
 
 /**
- * Deterministic daily Part II General Studies plan (EXACT 40 questions/day)
- * grounded in TRE 1.0–3.0 PYQ review ranges & NCERT/SCERT Class 6–10.
+ * Deterministic daily Part A plan (EXACT 40 questions/day across 5 mandatory subjects):
+ * Math 10 + History 8 + Geography 7 + General Science 8 + Current Affairs 7 = 40.
+ * Zero Reasoning! Strictly Medium (40%) / Moderate-to-Difficult (35%) / Hard (25%).
  */
 export function getTreGsCurriculumDay(quizDate: string, targetExamDate?: string | null): {
   quizDate: string;

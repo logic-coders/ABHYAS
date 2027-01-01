@@ -152,7 +152,7 @@ export default async function TreDashboardPage() {
             {streak.isTodayCompleted
               ? 'Completed today — retake anytime.'
               : todayMode === 'FULL_MERIT'
-              ? 'Today: 120 Qs (40 GS + 80 Music) • 120 mins.'
+              ? 'Part A (40: Math, Hist, Geo, Sci, CA) + Part B (80: Music) • 120 mins.'
               : todayMode === 'MUSIC'
               ? 'Today: 80 Music Qs (Hindi + English) • 80 mins.'
               : 'Today: 80 General Qs (Hindi + English) • 80 mins.'}

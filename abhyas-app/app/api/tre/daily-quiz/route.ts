@@ -80,7 +80,7 @@ export async function GET(request: NextRequest) {
       ? `Daily Streak Quiz — TRE Music (${selectedDate})`
       : `Daily Streak Quiz — TRE General Studies (${selectedDate})`;
     const defaultDesc = isFullMerit
-      ? '120 bilingual (Hindi + English) questions: Part II General Studies (40 Qs) + Part III Music (80 Qs) in one holistic 120-minute timed exam.'
+      ? '120 bilingual (Hindi + English) questions: Part A – GK, GS, Mathematics & Current Affairs (40 Qs) + Part B – Music (80 Qs) • Medium-to-Hard (40% / 35% / 25%).'
       : effectiveDayType === 'MUSIC'
       ? '80 bilingual (Hindi + English) Music questions in one holistic 80-minute timed exam.'
       : '80 bilingual (Hindi + English) questions across Math, Modern History, Geography, Science, English & Hindi in one holistic 80-minute timed exam.';
@@ -132,7 +132,7 @@ export async function GET(request: NextRequest) {
             quizDate: selectedDate,
             title: `Upcoming TRE Quiz (${selectedDate})`,
             description: scheduledIsFull
-              ? 'Scheduled Full Merit Paper — Part II GS (40 Qs) + Part III Music (80 Qs) = 120 Qs / 120 mins unlocks at 5:00 AM IST.'
+              ? 'Scheduled Merit Paper — Part A: GK, GS, Mathematics & Current Affairs (40 Qs) + Part B: Music (80 Qs) = 120 Qs / 120 mins (Medium-to-Hard) unlocks at 5:00 AM IST.'
               : `Scheduled ${scheduledDayType === 'MUSIC' ? 'Music (80 Qs)' : 'General Studies (80 Qs)'} quiz unlocks at 12:00 AM IST.`,
             totalQuestions: scheduledTotal,
             durationMinutes: scheduledDuration,

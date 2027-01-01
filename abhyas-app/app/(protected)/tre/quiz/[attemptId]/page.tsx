@@ -298,14 +298,14 @@ export default function TreExamEnginePage() {
             className={`sec-pill ${activeSection === 'GS' ? 'active-gs' : ''}`}
             onClick={() => goToIndex(firstGsIdx)}
           >
-            Part II: General Studies ({gsAttempted}/{gsQuestions.length})
+            Part A – GK, GS, Mathematics &amp; Current Affairs ({gsAttempted}/{gsQuestions.length})
           </button>
           <button
             type="button"
             className={`sec-pill ${activeSection === 'MUSIC' ? 'active-music' : ''}`}
             onClick={() => goToIndex(firstMusicIdx)}
           >
-            Part III: Music ({musicAttempted}/{musicQuestions.length})
+            Part B – Music ({musicAttempted}/{musicQuestions.length})
           </button>
         </div>
       )}

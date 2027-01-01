@@ -7,7 +7,7 @@ const PracticeHistorySchema = new mongoose.Schema({
   paperCode: { type: String, default: 'DEFAULT', index: true },
   questionId: { type: String, required: true, index: true },
   subjectCode: { type: String, required: true, index: true },
-  difficulty: { type: String, enum: ['easy', 'medium', 'hard'], required: true },
+  difficulty: { type: String, enum: ['easy', 'medium', 'hard', 'advanced'], required: true },
   questionType: { type: String, enum: ['MCQ', 'NAT', 'CODING'], required: true },
   selectedAnswer: { type: String, required: true },
   correctAnswer: { type: String, required: true },

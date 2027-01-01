@@ -171,7 +171,7 @@ export default function TreDailyQuizPage() {
         <div className="arena-pill-tag">🔥 DAILY STREAK ARENA</div>
         <h1 className="arena-title">Daily Streak Quiz</h1>
         <p className="arena-desc">
-          Daily BPSC TRE Music Merit Paper — 120 bilingual questions (40 General Studies + 80 Music, 120 mins, HI + EN). Click any date on the calendar to open past quizzes anytime.
+          Daily BPSC TRE Music Merit Paper — 120 bilingual questions: <strong>Part A – GK, GS, Mathematics &amp; Current Affairs (40 Qs)</strong> + <strong>Part B – Music (80 Qs)</strong>, 120 mins, Medium-to-Hard.
         </p>
 
         {isLoading && (
@@ -189,7 +189,7 @@ export default function TreDailyQuizPage() {
                 </span>
                 <span className="streak-subject-tag">
                   {isFullMerit
-                    ? 'Part II: GS (40) + Part III: Music (80)'
+                    ? 'Part A: GK, GS, Math & CA (40) + Part B: Music (80)'
                     : isMusicDay
                     ? '🎵 Music (80 Qs)'
                     : '📚 General (80 Qs)'}{' '}
@@ -254,17 +254,16 @@ export default function TreDailyQuizPage() {
                   )}
                   {data.gsCurriculum && (
                     <div style={{ color: '#fcd34d', marginTop: '0.15rem' }}>
-                      <strong>Part II GS (40 Qs):</strong>{' '}
-                      {data.gsCurriculum.unitQuotas.map((g) => `${g.shortName.split(' ')[0]} ${g.count}`).join(' · ')}
+                      <strong>Part A – GK, GS, Mathematics &amp; Current Affairs (40 Qs):</strong>{' '}
+                      {data.gsCurriculum.unitQuotas.map((g) => `${g.shortName} ${g.count}`).join(' · ')}
                     </div>
                   )}
                   {data.musicCurriculum && (
                     <div style={{ marginTop: '0.15rem' }}>
-                      <strong>Part III Music (80 Qs):</strong> 10-Unit Historical Weightage · Easy{' '}
-                      {data.musicCurriculum.overallDifficultyCounts.easy} / Mod{' '}
-                      {data.musicCurriculum.overallDifficultyCounts.medium} / Diff{' '}
-                      {data.musicCurriculum.overallDifficultyCounts.hard} / Adv{' '}
-                      {data.musicCurriculum.overallDifficultyCounts.advanced}{' '}
+                      <strong>Part B – Music (80 Qs):</strong> 10-Unit Historical Weightage · Medium{' '}
+                      {data.musicCurriculum.overallDifficultyCounts.medium} / Mod–Diff{' '}
+                      {data.musicCurriculum.overallDifficultyCounts.hard} / Hard{' '}
+                      {data.musicCurriculum.overallDifficultyCounts.advanced} (40% / 35% / 25%){' '}
                       · <Link href="/tre/music-hub" style={{ color: '#60a5fa', fontWeight: 700 }}>Syllabus &amp; Report →</Link>
                     </div>
                   )}

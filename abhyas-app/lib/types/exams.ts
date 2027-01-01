@@ -32,7 +32,7 @@ export const EXAM_META: Record<ExamCode, ExamMeta> = {
     name: 'TRE',
     fullName: 'BPSC TRE & STET',
     tagline: 'Teacher Recruitment Examination (Music Merit Paper)',
-    description: 'Daily bilingual (Hindi & English) 120-question, 120-minute BPSC TRE Music merit exam: Part II General Studies (40 Qs) + Part III Music (80 Qs), plus historical practice.',
+    description: 'Daily bilingual (Hindi & English) 120-question, 120-minute BPSC TRE Music merit exam: Part A – GK, GS, Mathematics & Current Affairs (40 Qs: Math 10, History 8, Geography 7, Science 8, Current Affairs 7) + Part B – Music (80 Qs).',
     icon: '🏫',
     accentColor: '#8b5cf6',
     status: 'ACTIVE',
